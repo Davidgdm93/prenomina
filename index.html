@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self';base-uri 'none';form-action 'none'">
+<title>Pre nómina</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0F4029">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pre nómina">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero"><div class="wrap">
+    <div class="btop">
+      <h1 class="mark">Pre nómina</h1><div class="hdr-r"><span class="sync" id="sync" aria-live="polite"></span>
+      <button class="gear" type="button" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15.5" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+    </div>
+    <div class="rwy" aria-hidden="true"></div>
+    <div id="heroData" style="display:contents">
+    <div class="who" id="who" role="group" aria-label="Perfil"></div>
+    <div class="monthnav">
+      <button id="prev" type="button" aria-label="Mes anterior">‹</button>
+      <strong id="mname">—</strong>
+      <button id="next" type="button" aria-label="Mes siguiente">›</button>
+    </div>
+    <div>
+      <div class="lbl"><span id="hName"></span> · lo que generas en <span id="hMonth"></span> (neto)</div>
+      <div class="big num" id="hNet">—</div>
+      <div class="lbl" id="hWhen" style="margin-top:6px;font-size:12.5px"></div>
+    </div>
+    <div class="sub">
+      <div><b class="num" id="hGross">—</b>bruto</div>
+      <div><b class="num" id="hFix">—</b>fijo</div>
+      <div><b class="num" id="hVar">—</b>variables</div>
+    </div>
+    <div class="ret">
+      <label for="hIrpf">IRPF <input id="hIrpf" type="number" step="0.1" min="0" max="60" inputmode="decimal"> %</label>
+      <label for="hSs">Seg. Social <input id="hSs" type="number" step="0.01" min="0" max="20" inputmode="decimal"> %</label>
+      <span class="num" id="hRet"></span>
+    </div>
+    <div class="bar" id="hBar" role="img" aria-label="Reparto del bruto por concepto"></div>
+    <div class="keys" id="hKeys"></div>
+    </div>
+</div></header>
+<main class="wrap">
+  <section class="card welcome" id="welcome" hidden></section>
+  <div id="content" style="display:contents">
+  <div class="banner" id="banner" hidden>
+    <p><b>Sin roster.</b> <span id="banTxt"></span></p>
+    <button class="btn" id="bBlank" hidden>Empezar mes en blanco</button>
+  </div>
+
+  <section class="card cmp" id="cmp"></section>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="home" id="home" aria-label="Ingresos del hogar este mes"></section>
+
+  <section class="cal">
+    <div class="calhead">
+      <h2>Programación</h2>
+      <div class="legend">
+        <span class="k-2s">2 saltos</span><span class="k-4s">4 saltos</span><span class="k-sa">SA</span>
+        <span class="k-sby">Guardia</span><span class="k-off">Libre</span><span class="k-vac">Vacaciones</span><span class="k-crs">Curso / sim</span><span class="k-per">Permiso</span><span class="k-med">Médico</span>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="lower">
+    <div class="card">
+      <h2>Desglose de la nómina</h2>
+      <table id="tbl"></table>
+      <p class="note" id="payNote"></p>
+    </div>
+    <div class="card lvl">
+      <h2>Nivel salarial</h2>
+      <div><div class="lbl">Nivel aplicado este mes</div><div class="now" id="lvNow">—</div></div>
+      <div id="lvProg"><div class="prog"><i id="lvBar" style="width:0"></i></div></div>
+      <p class="note" id="lvTxt" style="margin:0"></p>
+      <ul class="steps" id="lvSteps"></ul>
+      <div class="conv"><div><span class="lbl">Convenio aplicado</span><b id="cvName"></b><span class="note" id="cvYear" style="margin:0"></span></div></div>
+      <p class="note" id="cvNote" style="margin:0"></p>
+    </div>
+  </section>
+  </div>
+</main>
+
+<dialog id="dDay"><form class="dlg" method="dialog" id="fDay">
+  <h3 id="dayTitle">Día</h3>
+  <div class="types" id="dayTypes"></div>
+  <div class="fields">
+    <label>Saltos (sectores)<input id="fSec" type="number" min="0" max="8" inputmode="numeric"></label>
+    <label>Horas block (h:mm)<input id="fBlock" placeholder="4:35"></label>
+    <label><span id="fNightL">Nocturnas (h:mm)</span><input id="fNight" placeholder="0:00"></label>
+    <label>Ruta<input id="fRoute" placeholder="MAD-VLC-MAD"></label>
+    <label><span id="fRepL">Firma</span><input id="fRep" placeholder="06:15"></label>
+    <label><span id="fEndL">Fin</span><input id="fEnd" placeholder="13:40"></label>
+    <label>Actividad total (h:mm)<input id="fAct" placeholder="Automática"></label>
+    <label>Horas de actividad en tierra<input id="fGh" placeholder="0:00"></label>
+    <label class="full check"><input id="fIntl" type="checkbox"> Vuelo internacional (dieta internacional)</label>
+    <label class="full check"><input id="fPn" type="checkbox"> Pernocta fuera de base</label>
+    <label class="full check"><input id="fPali" type="checkbox"> Plus alimenticio (no se embarca comida)</label>
+    <label class="full check"><input id="fCed" type="checkbox"> Día libre cedido a la compañía</label>
+    <label class="full">Nota<input id="fNote"></label>
+  </div>
+  <div class="row">
+    <button type="button" class="btn ghost danger sp" id="dayClear">Vaciar día</button>
+    <button type="button" class="btn" id="dayCancel">Cancelar</button>
+    <button type="submit" class="btn primary">Guardar</button>
+  </div>
+</form></dialog>
+
+<dialog id="dSet"><form class="dlg" method="dialog" id="fSet">
+  <h3>Ajustes de <span id="setWho"></span></h3>
+  <div class="fields">
+    <label>Nombre<input id="sName"></label>
+    <label>Puesto<input id="sRole"></label>
+    <label>Nivel actual<select id="sLevel"></select></label>
+    <label>En ese nivel desde<input id="sLvlDate" type="date"></label>
+    <label class="full check"><input id="sAuto" type="checkbox"> Subir de nivel automáticamente al cumplir la permanencia</label>
+    <label>Fecha de contrato<input id="sContract" type="date"></label>
+    <label id="sSbWrap">Prima de sobrecargo<select id="sSb"><option value="0">No</option><option value="0.75">75 % (primeros 3 años)</option><option value="1">100 %</option></select></label>
+    <label>Retención IRPF (%)<input id="sIrpf" type="number" step="0.1"></label>
+    <label>Seguridad Social (%)<input id="sSs" type="number" step="0.01"></label>
+  </div>
+  <div class="fields" id="sOpts"></div>
+  <h4>Importes del convenio · <span id="sLvName"></span></h4>
+  <div class="fields" id="sRates"></div>
+  <div class="row">
+    <button type="button" class="btn" id="setCancel">Cancelar</button>
+    <button type="submit" class="btn primary">Guardar</button>
+  </div>
+  <div class="conv" style="flex-direction:column;align-items:stretch">
+    <h4 style="margin:0">Datos</h4>
+    <div class="kv"><span>Publicados</span><b id="dUpd">—</b></div>
+    <button type="button" class="btn" id="refresh">Buscar novedades</button>
+    <button type="button" class="btn danger" id="discard" hidden>Descartar mis cambios en este móvil</button>
+    <p class="note" style="margin:0">Lo que cambies aquí se queda solo en este móvil. Para rosters, nóminas o un convenio nuevo, pásaselos a Claude en el chat.</p>
+    <h4>Clave</h4>
+    <p class="note" style="margin:0">Quien la tenga puede ver vuestros sueldos. Guárdala en tu gestor de contraseñas y no la pegues en el chat.</p>
+    <button type="button" class="btn" id="copySec">Copiar mi clave</button>
+    <button type="button" class="btn" id="copyPub2">Copiar código público</button>
+    <p class="note" id="ver" style="margin:0"></p>
+  </div>
+</form></dialog>
+
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

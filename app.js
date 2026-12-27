@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="2.3.0";
+const VERSION="2.3.1";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
@@ -228,7 +228,7 @@ function render(){
     '<div class="t"><span class="lbl">Entre los dos</span><span class="v num">'+(cnt?eur0.format(sumN):"—")+'</span><span class="d num">'+(cnt?(allReal?"✓ cobrado":"con previsiones")+" · "+eur0.format(sumG)+" brutos"+(cnt<ids.length?" · falta uno":""):"Faltan los rosters")+"</span></div>";
 
   $("work").hidden=before;$("workT").textContent=(done?"Lo que trabajaste en ":ym>NOW?"Lo que trabajarás en ":"Lo que trabajas en ")+A;$("workN").textContent="Estas horas y dietas se pagan en la nómina de "+N+".";
-  $("calT").textContent="Roster de "+A;$("bNextR").textContent="Roster de "+N+" ›";$("bNextR").hidden=!!monthOf(pid,nk).empty;
+  $("calT").textContent="Roster de "+A;$("bNextR").textContent="Roster de "+N+" ›";$("bNextR").hidden=!Object.keys(monthOf(pid,nk).days).length;
   let h=["L","M","X","J","V","S","D"].map(w=>'<div class="wd">'+w+"</div>").join("");
   const off=(new Date(y,m,1).getDay()+6)%7;for(let b=0;b<off;b++)h+='<div class="day blank"></div>';
   const isNow=(now.getFullYear()===y&&now.getMonth()===m);
@@ -276,6 +276,8 @@ function applyPub(){
   models=pub.models;noms=pub.nominas||{};
   Object.keys(pub.rosters).forEach(d=>{const m=/^([a-z0-9]+)_(\d{4}-\d{2})$/.exec(d);if(m)months[mk(m[1],m[2])]={days:JSON.parse(J(pub.rosters[d].days))}});
   Object.keys(loc.months).forEach(k=>{const x=loc.months[k];if(x.base===J(pubDays(k)))months[k]={days:JSON.parse(J(x.days))};else delete loc.months[k]});
+  /* un mes que solo tiene vacaciones apuntadas sigue pendiente de roster */
+  Object.keys(months).forEach(k=>{const v=Object.values(months[k].days);if(v.length&&v.length<28&&v.every(d=>d&&d.t==="VAC"))months[k].empty=true});
   Object.keys(pub.profiles).forEach(id=>{const q=JSON.parse(J(pub.profiles[id])),o=loc.profiles[id]||{};
     Object.keys(o).forEach(f=>{if(o[f].base===J(pub.profiles[id][f]))q[f]=JSON.parse(J(o[f].v));else delete o[f]});
     q.id=id;q.opts=q.opts||{};profiles[id]=q});

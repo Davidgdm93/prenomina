@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="1.2.0";
+const VERSION="1.3.0";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 const TYPES={FLT:"Vuelo",SA:"SA",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
 const KCLS={FLT:"k-4s",SA:"k-sa",SBY:"k-sby",OFF:"k-off",VAC:"k-vac",CRS:"k-crs",PER:"k-per",MED:"k-med",OTH:"k-oth"};
@@ -47,6 +47,9 @@ function arrears(p,M,key){const c=p.cobro;if(!c||!p.contract||nextKey(c.hasta)!=
   for(let k=p.contract.slice(0,7);k<key;k=nextKey(k)){const q=k.split("-"),L=M.levels[levelAt(p,M,new Date(+q[0],+q[1]-1,1))],O=M.levels[c.lvl];
     M.fixed.forEach(f=>{if(!(f.opt&&!(p.opts||{})[f.id]))a+=((+L.fx[f.id]||0)-(+O.fx[f.id]||0))*contractPr(p,k)})}
   return Math.max(0,a)}
+/* p.extras={"AAAA-MM":[{n,uds,r}|{n,v}]}: pagos sueltos de esa nómina; r es un importe del convenio */
+function extrasOf(p,M,key){const L=M.levels[levelAt(p,M,new Date(+key.split("-")[0],+key.split("-")[1]-1,1))];
+  return ((p.extras||{})[key]||[]).map(x=>{const u=x.r?((L.r&&L.r[x.r]!=null)?+L.r[x.r]:+M.r[x.r]||0):0;return {n:x.n,d:x.r?x.uds+" × "+eur(u):"",v:x.r?x.uds*u:+x.v||0}})}
 const ARR_IRPF=15; /* tipo fijo de los atrasos de años anteriores (art. 80.1.5.º RIRPF) */
 function annual(M,L,p){return M.fixed.reduce((a,f)=>a+((f.opt&&!(p.opts||{})[f.id])?0:(+L.fx[f.id]||0)*f.pagas),0)}
 
@@ -171,7 +174,7 @@ function render(){
   const p=P(),mo=cur(),pp=ym.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(ym),r=compute(pid,ym),M=r.M,ir=irpfOf(pid,ym);
   $("prev").disabled=ym<=FIRST;
   $("who").innerHTML=Object.keys(profiles).map(id=>{const q=profiles[id];return '<button data-p="'+id+'" aria-pressed="'+(id===pid)+'"><i>'+esc((q.name||"?").charAt(0).toUpperCase())+"</i><span>"+esc(q.name)+"<small>"+esc(q.role)+"</small></span></button>"}).join("");
-  $("mname").textContent=MES[m]+" "+y;$("hWhen").textContent="Las dietas y horas de "+MES[m].toLowerCase()+" las cobras en la nómina de "+MES[(m+1)%12].toLowerCase()+(arrears(p,M,nextKey(ym))&&!ir.n?", con los atrasos aparte":"");$("hMonth").textContent=MES[m].toLowerCase();$("hName").textContent=p.name;
+  $("mname").textContent=MES[m]+" "+y;$("hWhen").textContent="Las dietas y horas de "+MES[m].toLowerCase()+" las cobras en la nómina de "+MES[(m+1)%12].toLowerCase()+(q=>q.length&&!ir.n?" · Aparte: "+q.join(" y "):"")([].concat(arrears(p,M,nextKey(ym))?["atrasos"]:[],extrasOf(p,M,nextKey(ym)).map(x=>x.n.toLowerCase())));$("hMonth").textContent=MES[m].toLowerCase();$("hName").textContent=p.name;
   $("banner").hidden=!(mo.example||mo.empty);$("banTxt").textContent="Este mes aún no tiene roster de "+p.name+". Solo se cuenta el fijo. Pásaselo a Claude en el chat para ver la nómina completa.";
   $("hGross").textContent=eur0.format(r.total);$("hNet").textContent=eur0.format(r.net);
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=ir.src==="real";if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;
@@ -391,10 +394,10 @@ $("fSet").addEventListener("submit",e=>{e.preventDefault();const p=P(),M0=modelO
 /* ---------- nómina real frente a previsión ---------- */
 function predPay(id,key){
   const pk=prevKey(key),prevEmpty=!!monthOf(id,pk).empty;monthOf(id,key);const r1=compute(id,key),r0=compute(id,pk),p=profiles[id];
-  const arr=arrears(p,modelOf(p),key),arrEx=arr&&key.slice(0,4)>p.cobro.hasta.slice(0,4),total=r1.fix+r0.vars+arr,ex=r0.exento||0,base=Math.max(0,total-ex);
+  const arr=arrears(p,modelOf(p),key),arrEx=arr&&key.slice(0,4)>p.cobro.hasta.slice(0,4),xs=extrasOf(p,modelOf(p),key),xt=xs.reduce((a,x)=>a+x.v,0),total=r1.fix+r0.vars+arr+xt,ex=r0.exento||0,base=Math.max(0,total-ex);
   const ssBase=Math.max(0,base-(r1.extraPaid||0)+(r1.prorr||0));
   const ss=ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)-ssBase)*0.0485,v=irpfOf(id,pk).v,irpf=arrEx?Math.max(0,base-arr)*v/100+arr*ARR_IRPF/100:base*v/100;
-  return {arr,arrEx,pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
+  return {arr,arrEx,xs,xt,pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
 }
 function renderCmp(){
   const el=$("cmp");if(!el)return;const p=P(),pp=ym.split("-"),am=+pp[1]-1,nk=nextKey(ym),pr=predPay(pid,nk),real=noms[pid+"_"+nk]||null,m=+nk.split("-")[1]-1,pm=am,hero=compute(pid,ym);
@@ -408,9 +411,10 @@ function renderCmp(){
     (real?'<div class="box real"><span>Real</span><b class="num">'+eu(+real.liquido)+'</b><small>Nómina de '+N+'</small></div>':'<div class="box real none"><span>Real</span><b>—</b><small>Falta la nómina de '+N+'</small></div>')+"</div>";
   if(real)h+='<p class="vsdif">'+(Math.abs(d)<1?"✓ La estimación ha acertado":"Diferencia: <b>"+(d>0?"+":"")+eu(d)+"</b> "+(d>0?"(has cobrado más de lo simulado)":"(has cobrado menos de lo simulado)"))+"</p>";
   if(pr.arr)h+='<p class="note"><b>Incluye '+eu(pr.arr)+' brutos de atrasos</b> por la diferencia de nivel hasta '+nm(p.cobro.hasta)+(pr.arrEx?'. Sobre ellos se aplica el '+ARR_IRPF+' % fijo de IRPF de los atrasos de años anteriores.':'.')+'</p>';
-  if(Math.abs(pr.net-hero.net)>=1)h+='<p class="note">El simulado aquí ('+eu(pr.net)+') no coincide con el de arriba porque el fijo de la nómina de '+N+' es distinto al de '+A+(pr.fix>hero.fix?' ('+(pr.arr?'sube de nivel y lleva los atrasos':'lleva paga extra o una subida')+').':' (la paga extra va en '+A+').')+'</p>';
+  if(pr.xs.length)h+='<p class="note">'+pr.xs.map(x=>'<b>Incluye '+eu(x.v)+' brutos</b> · '+esc(x.n)+(x.d?' ('+x.d+')':'')).join('<br>')+'</p>';
+  if(Math.abs(pr.net-hero.net)>=1)h+='<p class="note">El simulado aquí ('+eu(pr.net)+') no coincide con el de arriba porque la nómina de '+N+' '+(pr.arr?'sube de nivel y lleva los atrasos'+(pr.xt?' y los pagos aparte':'')+'.':pr.xt?'lleva pagos aparte.':'tiene un fijo distinto al de '+A+(pr.fix>hero.fix?' ('+'lleva paga extra o una subida'+').':' (la paga extra va en '+A+').'))+'</p>';
   h+='<details><summary>Ver desglose simulado'+(real?" vs real":"")+'</summary><div style="overflow-x:auto"><table><tr><th></th><th>Simulado €</th>'+(real?"<th>Real €</th><th>Dif.</th>":"")+"</tr>"+
-    row("Fijo de "+MES[m].toLowerCase(),pr.fix,null)+row("Variables de "+MES[pm].toLowerCase(),pr.vars,null)+(pr.arr?row("Atrasos de nivel",pr.arr,null):"")+
+    row("Fijo de "+MES[m].toLowerCase(),pr.fix,null)+row("Variables de "+MES[pm].toLowerCase(),pr.vars,null)+(pr.arr?row("Atrasos de nivel",pr.arr,null):"")+pr.xs.map(x=>row(esc(x.n),x.v,null)).join("")+
     row("Bruto",pr.total,real?+real.totalDevengos:null)+row("Seg. Social",pr.ss,real?+real.ss:null,"",true)+
     row("IRPF",pr.irpf,real?+real.irpf:null,"",true)+row("Neto",pr.net,real?+real.liquido:null,"liq")+"</table></div></details>";
   if(pr.prevEmpty)h+='<p class="note">Falta el roster de '+MES[pm].toLowerCase()+": la previsión solo incluye el fijo.</p>";

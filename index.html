@@ -29,14 +29,14 @@
     <div id="heroData" style="display:contents">
     <div class="who" id="who" role="group" aria-label="Perfil"></div>
     <div class="monthnav">
-      <button id="prev" type="button" aria-label="Mes anterior">‹</button>
+      <button id="prev" type="button" aria-label="Nómina anterior">‹</button>
       <strong id="mname">—</strong>
-      <button id="next" type="button" aria-label="Mes siguiente">›</button>
+      <button id="next" type="button" aria-label="Nómina siguiente">›</button>
     </div>
+    <div class="flow" id="flow"></div>
     <div>
-      <div class="lbl"><span id="hName"></span> · lo que generas en <span id="hMonth"></span> (neto)</div>
+      <div class="lrow"><span class="lbl" id="hLbl"></span><span class="state" id="hState"></span></div>
       <div class="big num" id="hNet">—</div>
-      <div class="lbl" id="hWhen" style="margin-top:6px;font-size:12.5px"></div>
     </div>
     <div class="sub">
       <div><b class="num" id="hGross">—</b>bruto</div>
@@ -61,32 +61,35 @@
     <button class="btn" id="bBlank" hidden>Empezar mes en blanco</button>
   </div>
 
+  <section class="card stripc" aria-label="Tus nóminas"><h2>Tus nóminas</h2><div class="strip" id="strip"></div>
+    <div class="slg"><span><i class="ok"></i>Cobrada</span><span><i class="est"></i>Prevista</span></div></section>
+
+  <section class="card"><h2 id="tblT">Nómina</h2><p class="note top" id="tblN"></p>
+    <table id="tbl"></table>
+    <p class="note" id="payNote"></p></section>
+
   <section class="card cmp" id="cmp"></section>
 
-  <div class="tiles" id="tiles"></div>
+  <section class="blk"><h2 id="homeT">En casa</h2><div class="home" id="home"></div></section>
 
-  <section class="home" id="home" aria-label="Ingresos del hogar este mes"></section>
-
-  <section class="cal">
+  <section class="blk" id="work"><h2 id="workT"></h2><p class="note top" id="workN"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="cal">
     <div class="calhead">
-      <h2>Programación</h2>
+      <div class="ctop"><h2 id="calT">Roster</h2><button class="btn" type="button" id="bNextR"></button></div>
       <div class="legend">
         <span class="k-2s">2 saltos</span><span class="k-4s">4 saltos</span><span class="k-sa">SA</span>
         <span class="k-sby">Guardia</span><span class="k-off">Libre</span><span class="k-vac">Vacaciones</span><span class="k-crs">Curso / sim</span><span class="k-per">Permiso</span><span class="k-med">Médico</span>
       </div>
     </div>
     <div class="grid" id="grid"></div>
+    </div>
   </section>
 
   <section class="lower">
-    <div class="card">
-      <h2>Desglose de la nómina</h2>
-      <table id="tbl"></table>
-      <p class="note" id="payNote"></p>
-    </div>
     <div class="card lvl">
       <h2>Nivel salarial</h2>
-      <div><div class="lbl">Nivel aplicado este mes</div><div class="now" id="lvNow">—</div></div>
+      <div><div class="lbl">Nivel que te pagan en esta nómina</div><div class="now" id="lvNow">—</div></div>
       <div id="lvProg"><div class="prog"><i id="lvBar" style="width:0"></i></div></div>
       <p class="note" id="lvTxt" style="margin:0"></p>
       <ul class="steps" id="lvSteps"></ul>

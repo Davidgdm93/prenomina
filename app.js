@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="1.1.0";
+const VERSION="1.2.0";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 const TYPES={FLT:"Vuelo",SA:"SA",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
 const KCLS={FLT:"k-4s",SA:"k-sa",SBY:"k-sby",OFF:"k-off",VAC:"k-vac",CRS:"k-crs",PER:"k-per",MED:"k-med",OTH:"k-oth"};
@@ -17,6 +17,7 @@ const eurF=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximu
 const eur0=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0});
 const eur=v=>eurF.format(v||0);
 const pc=v=>String(+v||0).replace(".",",");
+const nm=k=>MES[+k.split("-")[1]-1].toLowerCase();
 function hm(h){h=Math.max(0,+h||0);const m=Math.round(h*60);return Math.floor(m/60)+":"+pad(m%60)}
 function parseH(s){s=String(s||"").trim().replace(",",".");if(!s)return 0;const m=s.match(/^(\d+)\s*[:h]\s*(\d{1,2})?$/i);if(m)return (+m[1])+(+(m[2]||0))/60;const f=parseFloat(s);return isFinite(f)?f:0}
 function mins(s){const m=String(s||"").match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):NaN}
@@ -39,6 +40,14 @@ function chain(p,M){
   return out;
 }
 function levelAt(p,M,date){const c=chain(p,M);let r=c[0].i;c.forEach(s=>{if(s.from&&date>=s.from)r=s.i});return r}
+/* p.cobro={lvl,hasta}: nivel que paga la empresa hasta esa nómina; la siguiente trae los atrasos hasta el nivel que toca */
+const paidLevel=(p,M,key)=>p.cobro&&key<=p.cobro.hasta?p.cobro.lvl:levelAt(p,M,new Date(+key.split("-")[0],+key.split("-")[1]-1,1));
+function contractPr(p,key){if(!p.contract)return 1;const n=dim(key),c=p.contract.slice(0,7);return key<c?0:key>c?1:(n-+p.contract.slice(8,10)+1)/n}
+function arrears(p,M,key){const c=p.cobro;if(!c||!p.contract||nextKey(c.hasta)!==key)return 0;let a=0;
+  for(let k=p.contract.slice(0,7);k<key;k=nextKey(k)){const q=k.split("-"),L=M.levels[levelAt(p,M,new Date(+q[0],+q[1]-1,1))],O=M.levels[c.lvl];
+    M.fixed.forEach(f=>{if(!(f.opt&&!(p.opts||{})[f.id]))a+=((+L.fx[f.id]||0)-(+O.fx[f.id]||0))*contractPr(p,k)})}
+  return Math.max(0,a)}
+const ARR_IRPF=15; /* tipo fijo de los atrasos de años anteriores (art. 80.1.5.º RIRPF) */
 function annual(M,L,p){return M.fixed.reduce((a,f)=>a+((f.opt&&!(p.opts||{})[f.id])?0:(+L.fx[f.id]||0)*f.pagas),0)}
 
 /* ---------- cálculo ---------- */
@@ -90,7 +99,7 @@ function tierPay(exc,act){let s=0;if(!act||!act.length)return 0;for(let i=0;i<ac
 function vacAvg(id,key){let sum=0,n=0,k=key;for(let i=0;i<6;i++){k=prevKey(k);const mo=months[mk(id,k)];if(!mo||mo.empty||mo.example||!Object.keys(mo.days||{}).length)continue;const c=compute(id,k,true);const v=c.horas+c.noct+c.imag+c.actPay;if(c.c.VAC>=20)continue;sum+=v;n++}return {avg:n?sum/n:0,n}}
 function compute(id,key,noVac){
   const p=profiles[id],M=modelOf(p),mo=months[mk(id,key)]||{days:{}},days=mo.days||{},pp=key.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(key);
-  const li=levelAt(p,M,new Date(y,m,1)),L=M.levels[li],rate=k=>(L.r&&L.r[k]!=null)?+L.r[k]:(+M.r[k]||0);
+  const li=paidLevel(p,M,key),L=M.levels[li],rate=k=>(L.r&&L.r[k]!=null)?+L.r[k]:(+M.r[k]||0);
   const r={li,L,M,p,rate,horas:0,noct:0,dietas:0,pali:0,imag:0,otros:0,exc:0,block:0,night:0,sec:0,dN:0,dI:0,pN:0,pI:0,pern:0,dT:0,p34:0,ex:0,nPali:0,gh:0,
     c:{f2:0,f4:0,fx:0,SA:0,SBY:0,OFF:0,VAC:0,CRS:0,PER:0,MED:0,OTH:0},rows:[]};
   let pr=1; if(p.contract){const c=new Date(p.contract+"T00:00:00");if(c.getFullYear()===y&&c.getMonth()===m)pr=(n-c.getDate()+1)/n;else if(new Date(y,m+1,0)<c)pr=0}
@@ -162,12 +171,11 @@ function render(){
   const p=P(),mo=cur(),pp=ym.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(ym),r=compute(pid,ym),M=r.M,ir=irpfOf(pid,ym);
   $("prev").disabled=ym<=FIRST;
   $("who").innerHTML=Object.keys(profiles).map(id=>{const q=profiles[id];return '<button data-p="'+id+'" aria-pressed="'+(id===pid)+'"><i>'+esc((q.name||"?").charAt(0).toUpperCase())+"</i><span>"+esc(q.name)+"<small>"+esc(q.role)+"</small></span></button>"}).join("");
-  $("mname").textContent=MES[m]+" "+y;$("hWhen").textContent="Las dietas y horas de "+MES[m].toLowerCase()+" las cobras en la nómina de "+MES[(m+1)%12].toLowerCase();$("hMonth").textContent=MES[m].toLowerCase();$("hName").textContent=p.name;
+  $("mname").textContent=MES[m]+" "+y;$("hWhen").textContent="Las dietas y horas de "+MES[m].toLowerCase()+" las cobras en la nómina de "+MES[(m+1)%12].toLowerCase()+(arrears(p,M,nextKey(ym))&&!ir.n?", con los atrasos aparte":"");$("hMonth").textContent=MES[m].toLowerCase();$("hName").textContent=p.name;
   $("banner").hidden=!(mo.example||mo.empty);$("banTxt").textContent="Este mes aún no tiene roster de "+p.name+". Solo se cuenta el fijo. Pásaselo a Claude en el chat para ver la nómina completa.";
   $("hGross").textContent=eur0.format(r.total);$("hNet").textContent=eur0.format(r.net);
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=ir.src==="real";if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;
   $("hRet").textContent="−"+eur0.format(ir.n?(+ir.n.irpf||0)+(+ir.n.ss||0):r.irpfAmt+r.ssAmt)+(ir.n?" retenidos":" previstos");
-  const nm=k=>MES[+k.split("-")[1]-1].toLowerCase();
   $("hRetInfo").textContent=ir.src==="real"?"Retenido en la nómina de "+nm(ir.nk)+": "+eur(+ir.n.irpf)+" de IRPF y "+eur(+ir.n.ss)+" de Seguridad Social.":ir.src==="last"?"Falta la nómina de "+nm(nextKey(ym))+": se aplica el IRPF de la última ("+nm(ir.nk)+").":ir.src==="man"?"Falta la nómina de "+nm(nextKey(ym))+": IRPF puesto a mano para este mes.":"Aún sin nóminas: se aplica el IRPF de Ajustes.";$("hFix").textContent=eur0.format(r.fix);$("hVar").textContent=eur0.format(r.vars);
   const segs=[["Fijo",r.fix,"--seg-fijo"],["Horas",r.horas+r.noct+r.actPay,"--seg-horas"],["Dietas",r.dietas+r.pali,"--seg-dietas"],["Guardias",r.imag,"--seg-imag"],[r.vacPay?"Vacaciones y otros":"Otros",r.otros+(r.vacPay||0),"--seg-otros"]].filter(s=>s[1]>0);
   $("hBar").innerHTML=segs.map(s=>'<i style="flex:'+s[1].toFixed(2)+' 0 0;background:var('+s[2]+')" title="'+s[0]+" · "+eur(s[1])+'"></i>').join("");
@@ -209,12 +217,13 @@ function render(){
     '<tr class="tot"><td>Neto aproximado</td><td class="num">'+eur(r.net)+"</td></tr>";
   $("payNote").textContent=(M.payNote||"")+(M.hourMin?" Las horas de vuelo se pagan por block (calzos a calzos). La actividad, que solo cuenta para las horas de actividad, va desde la firma "+hm(M.pre/60)+" antes de la primera salida hasta "+M.post+" min después de calzos en la última llegada, salvo que indiques la actividad del día.":"");
 
-  const ch=chain(p,M),li=r.li,L=r.L;$("lvNow").textContent=L.n;
+  const ch=chain(p,M),li=levelAt(p,M,new Date(y,m,1)),L=M.levels[li];$("lvNow").textContent=L.n;
   const idx=ch.findIndex(s=>s.i===li),nx=ch[idx+1];
   if(nx&&ch[idx].from){const a=ch[idx].from,z=nx.from,ref=new Date(y,m,Math.min(n,isNow?now.getDate():n)),pc=Math.max(0,Math.min(1,(ref-a)/(z-a)));
     $("lvProg").hidden=false;$("lvBar").style.width=(pc*100).toFixed(1)+"%";
     const NL=M.levels[nx.i];$("lvTxt").textContent="Pasa a "+NL.n+" el "+fdate(z)+" · faltan "+Math.max(0,Math.ceil((z-ref)/864e5))+" días. El fijo anual sube "+eur0.format(annual(M,NL,p)-annual(M,L,p))+"."}
   else{$("lvProg").hidden=true;$("lvTxt").textContent=p.auto&&p.lvlDate?"Último nivel de la tabla.":"Indica en Ajustes desde cuándo está en este nivel para ver cuándo sube al siguiente."}
+  if(p.cobro&&ym<=p.cobro.hasta)$("lvTxt").textContent="Hasta la nómina de "+nm(p.cobro.hasta)+" te pagan como "+M.levels[p.cobro.lvl].n+"; la diferencia va en los atrasos de "+nm(nextKey(p.cobro.hasta))+". "+$("lvTxt").textContent;
   const list=ch.length>1?ch:M.levels.map((_,i)=>({i:i,from:null})).filter(s=>!M.levels[s.i].skip||s.i===li);
   $("lvSteps").innerHTML=list.map(s=>{const LL=M.levels[s.i];return '<li class="'+(s.i===li?"on":"")+'"><span>'+esc(LL.n)+(s.from?" · desde "+fdate(s.from,{month:"short",year:"numeric"}):"")+'</span><span class="num">'+eur0.format(annual(M,LL,p))+" / año</span></li>"}).join("");
   renderCmp();$("cvName").textContent=M.name;$("cvYear").textContent="Tablas de "+M.year+(p.model?" · modificado en este móvil":"");$("cvNote").textContent=(M.note||"").replace(/usa Actualizar convenio/,"pásaselas a Claude en el chat");
@@ -382,10 +391,10 @@ $("fSet").addEventListener("submit",e=>{e.preventDefault();const p=P(),M0=modelO
 /* ---------- nómina real frente a previsión ---------- */
 function predPay(id,key){
   const pk=prevKey(key),prevEmpty=!!monthOf(id,pk).empty;monthOf(id,key);const r1=compute(id,key),r0=compute(id,pk),p=profiles[id];
-  const total=r1.fix+r0.vars,ex=r0.exento||0,base=Math.max(0,total-ex);
+  const arr=arrears(p,modelOf(p),key),arrEx=arr&&key.slice(0,4)>p.cobro.hasta.slice(0,4),total=r1.fix+r0.vars+arr,ex=r0.exento||0,base=Math.max(0,total-ex);
   const ssBase=Math.max(0,base-(r1.extraPaid||0)+(r1.prorr||0));
-  const ss=ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)-ssBase)*0.0485,irpf=base*irpfOf(id,pk).v/100;
-  return {pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
+  const ss=ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)-ssBase)*0.0485,v=irpfOf(id,pk).v,irpf=arrEx?Math.max(0,base-arr)*v/100+arr*ARR_IRPF/100:base*v/100;
+  return {arr,arrEx,pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
 }
 function renderCmp(){
   const el=$("cmp");if(!el)return;const p=P(),pp=ym.split("-"),am=+pp[1]-1,nk=nextKey(ym),pr=predPay(pid,nk),real=noms[pid+"_"+nk]||null,m=+nk.split("-")[1]-1,pm=am,hero=compute(pid,ym);
@@ -398,9 +407,10 @@ function renderCmp(){
   h+='<div class="vs"><div class="box est"><span>Simulado</span><b class="num">'+eu(pr.net)+'</b><small>Con tu roster de '+A+'</small></div>'+
     (real?'<div class="box real"><span>Real</span><b class="num">'+eu(+real.liquido)+'</b><small>Nómina de '+N+'</small></div>':'<div class="box real none"><span>Real</span><b>—</b><small>Falta la nómina de '+N+'</small></div>')+"</div>";
   if(real)h+='<p class="vsdif">'+(Math.abs(d)<1?"✓ La estimación ha acertado":"Diferencia: <b>"+(d>0?"+":"")+eu(d)+"</b> "+(d>0?"(has cobrado más de lo simulado)":"(has cobrado menos de lo simulado)"))+"</p>";
-  if(Math.abs(pr.net-hero.net)>=1)h+='<p class="note">El simulado aquí ('+eu(pr.net)+') no coincide con el de arriba porque el fijo de la nómina de '+N+' es distinto al de '+A+(pr.fix>hero.fix?' (lleva paga extra o una subida).':' (la paga extra va en '+A+').')+'</p>';
+  if(pr.arr)h+='<p class="note"><b>Incluye '+eu(pr.arr)+' brutos de atrasos</b> por la diferencia de nivel hasta '+nm(p.cobro.hasta)+(pr.arrEx?'. Sobre ellos se aplica el '+ARR_IRPF+' % fijo de IRPF de los atrasos de años anteriores.':'.')+'</p>';
+  if(Math.abs(pr.net-hero.net)>=1)h+='<p class="note">El simulado aquí ('+eu(pr.net)+') no coincide con el de arriba porque el fijo de la nómina de '+N+' es distinto al de '+A+(pr.fix>hero.fix?' ('+(pr.arr?'sube de nivel y lleva los atrasos':'lleva paga extra o una subida')+').':' (la paga extra va en '+A+').')+'</p>';
   h+='<details><summary>Ver desglose simulado'+(real?" vs real":"")+'</summary><div style="overflow-x:auto"><table><tr><th></th><th>Simulado €</th>'+(real?"<th>Real €</th><th>Dif.</th>":"")+"</tr>"+
-    row("Fijo de "+MES[m].toLowerCase(),pr.fix,null)+row("Variables de "+MES[pm].toLowerCase(),pr.vars,null)+
+    row("Fijo de "+MES[m].toLowerCase(),pr.fix,null)+row("Variables de "+MES[pm].toLowerCase(),pr.vars,null)+(pr.arr?row("Atrasos de nivel",pr.arr,null):"")+
     row("Bruto",pr.total,real?+real.totalDevengos:null)+row("Seg. Social",pr.ss,real?+real.ss:null,"",true)+
     row("IRPF",pr.irpf,real?+real.irpf:null,"",true)+row("Neto",pr.net,real?+real.liquido:null,"liq")+"</table></div></details>";
   if(pr.prevEmpty)h+='<p class="note">Falta el roster de '+MES[pm].toLowerCase()+": la previsión solo incluye el fijo.</p>";

@@ -74,7 +74,8 @@ details>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 3px;bo
 details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 .rows>details+details{border-top:1px solid var(--line)}
 .rows>details[open]{padding-bottom:16px}
-.rows>details>:not(summary)+*{margin-top:10px}
+.pay>details{border-top:1px solid var(--line);margin:0 0 -16px}.pay>details[open]{padding-bottom:16px}
+.rows>details>:not(summary)+*,.pay>details>:not(summary)+*{margin-top:10px}
 table{width:100%;border-collapse:collapse}
 td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:baseline;font-size:15px;line-height:1.3}
 td:last-child{text-align:right;font-weight:600;white-space:nowrap;padding-left:12px}

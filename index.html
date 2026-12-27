@@ -37,6 +37,11 @@
     <div class="figs"><div><span class="lb" id="hLbl"></span><b class="big" id="hNet">—</b></div><div class="g"><span class="lb">Bruto</span><b id="hGross">—</b></div></div>
     <div class="bar" id="hBar" role="img"></div>
     <div class="keys" id="hKeys"></div>
+    <details id="oRet"><summary><h2>Retenciones</h2><span class="val" id="hRet"></span></summary>
+      <div class="ret">
+        <label for="hIrpf">IRPF</label><span class="pct"><input id="hIrpf" type="number" step="0.1" min="0" max="60" inputmode="decimal"> %</span><b id="rIrpf"></b>
+        <label for="hSs">Seguridad Social</label><span class="pct"><input id="hSs" type="number" step="0.01" min="0" max="20" inputmode="decimal"> %</span><b id="rSs"></b>
+      </div><p class="fine" id="hRetInfo"></p></details>
   </section>
 
   <div class="card banner" id="banner" hidden>
@@ -48,11 +53,6 @@
     <details id="oTbl"><summary><h2>Desglose</h2><span class="val" id="sTbl"></span></summary>
       <p class="fine" id="tblN"></p><div class="bar" id="cBar" role="img" aria-label="Bruto por conceptos"></div><div class="keys" id="cKeys"></div>
       <table id="tbl"></table></details>
-    <details id="oRet"><summary><h2>Retenciones</h2><span class="val" id="hRet"></span></summary>
-      <div class="ret">
-        <label for="hIrpf">IRPF</label><span class="pct"><input id="hIrpf" type="number" step="0.1" min="0" max="60" inputmode="decimal"> %</span><b id="rIrpf"></b>
-        <label for="hSs">Seguridad Social</label><span class="pct"><input id="hSs" type="number" step="0.01" min="0" max="20" inputmode="decimal"> %</span><b id="rSs"></b>
-      </div><p class="fine" id="hRetInfo"></p></details>
     <details id="oCmp"><summary><h2>¿Acertó la app?</h2><span class="val" id="sCmp"></span></summary><div class="cmp" id="cmp"></div></details>
   </section>
 

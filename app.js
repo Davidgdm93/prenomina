@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="3.0.1";
+const VERSION="3.0.2";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};

@@ -35,12 +35,13 @@ button:active{opacity:.55}button:disabled{opacity:.3;cursor:default}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px}
 /* Cabecera. La franja fija evita que la hora del iPhone caiga sobre el contenido */
 .sb{position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--band);z-index:5}
-.band{background:var(--band);color:var(--on-band);padding:calc(4px + env(safe-area-inset-top)) 0 8px}
+/* iOS difumina unos 38 px por debajo de la barra de la hora: la cabecera empieza donde acaba ese efecto */
+.band{background:var(--band);color:var(--on-band);padding:calc(4px + env(safe-area-inset-top) + min(27px,env(safe-area-inset-top)*.6)) 0 8px}
 .band>.wrap{display:flex;flex-direction:column;gap:8px}
 .top,.hdr-r{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mark{font:800 26px/1.1 var(--f);letter-spacing:-.035em;margin:0}.mark i{font-style:normal;color:var(--gold)}
 .sync{font-size:13px;color:var(--band-muted)}.sync.off{color:var(--gold)}
-.gear{background:var(--seg);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.gear{background:var(--seg);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
 .who{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:12px;padding:3px}
 .whoBtn{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;line-height:1;padding:0 8px;height:34px;border-radius:9.5px;min-width:0}
 .whoBtn .ico{color:var(--gold);flex:none}
@@ -147,7 +148,7 @@ td.neg{color:var(--muted)}
 /* Hojas de día y ajustes */
 .btn{border-radius:12px;background:var(--fill);padding:0 18px;min-height:44px;font-weight:600}
 .btn.primary{background:var(--primary);color:var(--on-primary)}.btn.danger{color:var(--bad)}
-dialog{border:0;background:var(--surface);color:var(--ink);padding:0;width:100%;max-width:560px;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:calc(100dvh - 12px - env(safe-area-inset-top));overscroll-behavior:contain}
+dialog{border:0;background:var(--surface);color:var(--ink);padding:0;width:100%;max-width:560px;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:calc(100dvh - 12px - env(safe-area-inset-top) - min(27px,env(safe-area-inset-top)*.6));overscroll-behavior:contain}
 dialog::backdrop{background:rgba(2,16,9,.6)}
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}

@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="2.2.0";
+const VERSION="2.3.0";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
@@ -202,7 +202,7 @@ function render(){
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=!!real;if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;$("hSs").readOnly=!!real;
   $("hRet").textContent="−"+eur0.format(pay.ret)+(real?" retenidos":" previstos");
   $("hRetInfo").textContent=ir.src==="real"?"Te retuvieron "+eur(+real.irpf)+" de IRPF y "+eur(+real.ss)+" de Seguridad Social.":ir.src==="last"?"IRPF copiado de la nómina de "+nm(ir.nk)+". Puedes cambiarlo.":ir.src==="man"?"IRPF puesto a mano para esta nómina.":"IRPF de Ajustes: aún no hay nóminas.";
-  const segs=(real?realSegs(real):[["Fijo",pr.fix,"--seg-fijo"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--gold"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0),"--seg-otros"]]).filter(s=>s[1]>0);
+  const segs=(real?realSegs(real):[["Fijo",pr.fix,"--seg-fijo"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--gold"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0)+(pr.bd?pr.bd.v:0),"--seg-otros"]]).filter(s=>s[1]>0);
   const fixV=segs.filter(s=>s[0]==="Fijo").reduce((a,s)=>a+s[1],0);
   $("hGross").textContent=eur0.format(pay.gross);$("hFix").textContent=eur0.format(fixV);$("hVar").textContent=eur0.format(pay.gross-fixV);
   $("hBar").innerHTML=segs.map(s=>'<i style="flex:'+s[1].toFixed(2)+' 0 0;background:var('+s[2]+')" title="'+s[0]+" · "+eur(s[1])+'"></i>').join("");
@@ -248,7 +248,7 @@ function render(){
       sec("Lo que te quitan")+of("deduccion").map(l=>line(l.concepto,"",+l.importe,1)).join("")+(+real.irpf?"":line("IRPF","No te retuvieron nada",0))+'<tr class="tot"><td>Neto cobrado</td><td class="num">'+eur(+real.liquido)+"</td></tr>"+
       (of("especie").length?sec("En especie: cotiza, pero no lo cobras")+of("especie").map(l=>line(l.concepto,"",+l.importe)).join(""):"")}
   else{const cutAt=q=>q.findIndex(x=>x[0]==="sec"&&x[1]==="Variables"),fx=pr.r1.rows.slice(1,cutAt(pr.r1.rows)),vr=pr.r0.rows.slice(cutAt(pr.r0.rows)+1).filter(x=>x[2]>0);
-    $("tbl").innerHTML=sec("Fijo de "+N)+fx.map(x=>line(x[0],x[1],x[2])).join("")+(before?"":sec("Horas y dietas de "+A)+(vr.length?vr.map(x=>line(x[0],x[1],x[2])).join(""):line("Sin variables","",0)))+
+    $("tbl").innerHTML=sec("Fijo de "+N)+fx.map(x=>line(x[0],x[1],x[2])).join("")+(before?"":sec("Horas y dietas de "+A)+(vr.length?vr.map(x=>line(x[0],x[1],x[2])).join(""):line("Sin variables","",0))+(pr.bd?line("Comidas a bordo y ventas · estimado",hm(pr.bd.b)+" × "+eur(pr.bd.rt)+" · media de "+pr.bd.n+(pr.bd.n===1?" nómina":" nóminas")+", rebajada un 10 %",pr.bd.v):""))+
       (pr.arr||pr.xs.length?sec("Pagos aparte")+(pr.arr?line("Atrasos de "+M.levels[levelAt(p,M,new Date(+nk.slice(0,4),+nk.slice(5)-1,1))].n,"Diferencia de nivel hasta la nómina de "+nm(p.cobro.hasta),pr.arr):"")+pr.xs.map(x=>line(x.n,x.d,x.v)).join(""):"")+
       '<tr class="sub2"><td>Bruto</td><td class="num">'+eur(pr.total)+"</td></tr>"+sec("Lo que te quitan")+
       line("IRPF · "+pc(ir.v)+" %"+(pr.arrEx?" + atrasos":""),pr.arrEx?"Los atrasos de años anteriores llevan un "+ARR_IRPF+" % fijo":"La parte exenta de las dietas no tributa",pr.irpf,1)+line("Seguridad Social · "+pc(p.ss)+" %","Sobre "+eur(pr.base),pr.ss,1)+
@@ -430,12 +430,18 @@ $("fSet").addEventListener("submit",e=>{e.preventDefault();const p=P(),M0=modelO
 /* lo pagado en especie no se cobra, pero cotiza y tributa (el seguro, solo cotiza); sin nómina todavía, solo el seguro de la última */
 function especie(id,key,irpf){const real=noms[id+"_"+key],l=real?key:lastNom(id,key),n=l&&noms[id+"_"+l];
   return n?(n.lineas||[]).filter(x=>x.tipo==="especie"&&(/seguro/i.test(x.concepto)?!irpf:!!real)).reduce((a,x)=>a+(+x.importe||0),0):0}
+/* comidas a bordo y ventas: no salen del roster. Media por hora de vuelo de las nóminas reales, rebajada un 10 % */
+const blockOf=(id,k)=>{const mo=months[mk(id,k)];return mo?Object.values(mo.days||{}).reduce((a,d)=>a+(d&&d.t==="FLT"?+d.block||0:0),0):0};
+function bordo(id,key){if(noms[id+"_"+key])return null;let a=0,h=0,n=0;
+  Object.keys(noms).forEach(q=>{if(q.indexOf(id+"_")!==0)return;const b=blockOf(id,prevKey(q.slice(id.length+1)));if(!b)return;
+    a+=(noms[q].lineas||[]).filter(l=>l.tipo==="devengo"&&/abono comidas|comisi[oó]n/i.test(l.concepto)).reduce((x,l)=>x+(+l.importe||0),0);h+=b;n++});
+  const b=blockOf(id,prevKey(key)),rt=h?Math.floor(a/h*90)/100:0;return rt&&b?{v:rt*b,b,rt,n}:null}
 function predPay(id,key){
   const pk=prevKey(key),prevEmpty=!!monthOf(id,pk).empty;monthOf(id,key);const r1=compute(id,key),r0=compute(id,pk),p=profiles[id];
-  const arr=arrears(p,modelOf(p),key),arrEx=arr&&key.slice(0,4)>p.cobro.hasta.slice(0,4),xs=extrasOf(p,modelOf(p),key),xt=xs.reduce((a,x)=>a+x.v,0),total=r1.fix+r0.vars+arr+xt,ex=r0.exento||0,base=Math.max(0,total-ex);
+  const arr=arrears(p,modelOf(p),key),arrEx=arr&&key.slice(0,4)>p.cobro.hasta.slice(0,4),xs=extrasOf(p,modelOf(p),key),xt=xs.reduce((a,x)=>a+x.v,0),bd=bordo(id,key),total=r1.fix+r0.vars+arr+xt+(bd?bd.v:0),ex=r0.exento||0,base=Math.max(0,total-ex);
   const ssBase=Math.max(0,base-(r1.extraPaid||0)+(r1.prorr||0)+especie(id,key));
   const ss=ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)*contractPr(p,key)-ssBase)*0.0485,v=irpfOf(id,pk).v,esI=especie(id,key,1),irpf=arrEx?Math.max(0,base-arr+esI)*v/100+arr*ARR_IRPF/100:(base+esI)*v/100;
-  return {r0,r1,v,base,arr,arrEx,xs,xt,pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
+  return {bd,r0,r1,v,base,arr,arrEx,xs,xt,pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
 }
 const TICK='<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* lo cobrado si hay nómina; si no, lo previsto */

@@ -11,3 +11,8 @@ App web instalable que funciona sin conexión.
 ## Publicar una versión nueva de la app
 
 Subir el número en `VERSION` (`app.js`) y en `V` (`sw.js`): sin eso, los móviles siguen con la versión guardada.
+
+## Volver a un diseño anterior
+
+- La rama `version-2.3.1` guarda el diseño anterior al 3.0.
+- Para recuperarlo, copiar de esa rama `index.html`, `styles.css`, `app.js`, `sw.js` y `manifest.webmanifest`, y poner un número de versión más alto. No tocar `data/`.

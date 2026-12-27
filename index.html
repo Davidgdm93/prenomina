@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';base-uri 'none';form-action 'none'">
 <title>Pre nómina</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#0F4029">
+<meta name="theme-color" content="#0B2C1F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pre nómina">
@@ -16,92 +16,70 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="hero"><div class="wrap">
-    <div class="btop">
-      <h1 class="mark">Pre nómina</h1><div class="hdr-r"><span class="sync" id="sync" aria-live="polite"></span>
-      <button class="gear" type="button" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15.5" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
-    </div>
-    <div class="rwy" aria-hidden="true"></div>
-    <div id="heroData" style="display:contents">
-    <div class="who" id="who" role="group" aria-label="Perfil"></div>
-    <div class="monthnav">
-      <button id="prev" type="button" aria-label="Nómina anterior">‹</button>
-      <strong id="mname">—</strong>
-      <button id="next" type="button" aria-label="Nómina siguiente">›</button>
-    </div>
-    <div class="flow" id="flow"></div>
-    <div>
-      <div class="lrow"><span class="lbl" id="hLbl"></span><span class="state" id="hState"></span></div>
-      <div class="big num" id="hNet">—</div>
-    </div>
-    <div class="sub">
-      <div><b class="num" id="hGross">—</b>bruto</div>
-      <div><b class="num" id="hFix">—</b>fijo</div>
-      <div><b class="num" id="hVar">—</b>variables</div>
-    </div>
-    <div class="ret">
-      <label for="hIrpf">IRPF <input id="hIrpf" type="number" step="0.1" min="0" max="60" inputmode="decimal"> %</label>
-      <label for="hSs">Seg. Social <input id="hSs" type="number" step="0.01" min="0" max="20" inputmode="decimal"> %</label>
-      <span class="num" id="hRet"></span>
-      <p class="num" id="hRetInfo"></p>
-    </div>
-    <div class="bar" id="hBar" role="img" aria-label="Reparto del bruto por concepto"></div>
-    <div class="keys" id="hKeys"></div>
-    </div>
+<div class="sb" aria-hidden="true"></div>
+<header class="band"><div class="wrap">
+  <div class="top"><h1 class="mark">Pre <i>nómina</i></h1><div class="hdr-r"><span class="sync" id="sync" aria-live="polite"></span>
+    <button class="gear" type="button" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15.5" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div></div>
+  <div class="who" id="who" role="group" aria-label="Perfil"></div>
 </div></header>
-<main class="wrap">
+<main class="wrap view">
   <section class="card welcome" id="welcome" hidden></section>
   <div id="content" style="display:contents">
-  <div class="banner" id="banner" hidden>
-    <p><b>Sin roster.</b> <span id="banTxt"></span></p>
+  <section class="card pay" id="pay" aria-label="Nómina">
+    <div class="monthnav">
+      <button id="prev" type="button" aria-label="Nómina anterior"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div><h2 id="mname">—</h2><p id="msub"></p></div>
+      <button id="next" type="button" aria-label="Nómina siguiente"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="figs"><div><span class="lb" id="hLbl"></span><b class="big" id="hNet">—</b></div><div class="g"><span class="lb">Bruto</span><b id="hGross">—</b></div></div>
+    <div class="bar" id="hBar" role="img"></div>
+    <div class="keys" id="hKeys"></div>
+  </section>
+
+  <div class="card banner" id="banner" hidden>
+    <p><b>Falta el roster.</b> <span id="banTxt"></span></p>
     <button class="btn" id="bBlank" hidden>Empezar mes en blanco</button>
   </div>
 
-  <section class="card stripc" aria-label="Tus nóminas"><h2>Tus nóminas</h2><div class="strip" id="strip"></div>
-    <div class="slg"><span><i class="ok"></i>Cobrada</span><span><i class="est"></i>Prevista</span></div></section>
-
-  <section class="card"><h2 id="tblT">Nómina</h2><p class="note top" id="tblN"></p>
-    <table id="tbl"></table>
-    <p class="note" id="payNote"></p></section>
-
-  <section class="card cmp" id="cmp"></section>
-
-  <section class="blk"><h2 id="homeT">En casa</h2><div class="home" id="home"></div></section>
-
-  <section class="blk" id="work"><h2 id="workT"></h2><p class="note top" id="workN"></p>
-    <div class="tiles" id="tiles"></div>
-    <div class="cal">
-    <div class="calhead">
-      <div class="ctop"><h2 id="calT">Roster</h2><button class="btn" type="button" id="bNextR"></button></div>
-      <div class="legend">
-        <span class="k-2s">2 saltos</span><span class="k-4s">4 saltos</span><span class="k-sa">SA</span><span class="k-rv">Reserva (RV)</span>
-        <span class="k-sby">Guardia</span><span class="k-off">Libre</span><span class="k-vac">Vacaciones</span><span class="k-crs">Curso / sim</span><span class="k-per">Permiso</span><span class="k-med">Médico</span>
-      </div>
-    </div>
-    <div class="grid" id="grid"></div>
-    </div>
+  <section class="card rows" aria-label="Detalle de la nómina">
+    <details id="oTbl"><summary><h2>Desglose</h2><span class="val" id="sTbl"></span></summary>
+      <p class="fine" id="tblN"></p><div class="bar" id="cBar" role="img" aria-label="Bruto por conceptos"></div><div class="keys" id="cKeys"></div>
+      <table id="tbl"></table></details>
+    <details id="oRet"><summary><h2>Retenciones</h2><span class="val" id="hRet"></span></summary>
+      <div class="ret">
+        <label for="hIrpf">IRPF</label><span class="pct"><input id="hIrpf" type="number" step="0.1" min="0" max="60" inputmode="decimal"> %</span><b id="rIrpf"></b>
+        <label for="hSs">Seguridad Social</label><span class="pct"><input id="hSs" type="number" step="0.01" min="0" max="20" inputmode="decimal"> %</span><b id="rSs"></b>
+      </div><p class="fine" id="hRetInfo"></p></details>
+    <details id="oCmp"><summary><h2>¿Acertó la app?</h2><span class="val" id="sCmp"></span></summary><div class="cmp" id="cmp"></div></details>
   </section>
 
-  <section class="lower">
-    <div class="card lvl">
-      <h2>Nivel salarial</h2>
-      <div><div class="lbl">Nivel que te pagan en esta nómina</div><div class="now" id="lvNow">—</div></div>
-      <div id="lvProg"><div class="prog"><i id="lvBar" style="width:0"></i></div></div>
-      <p class="note" id="lvTxt" style="margin:0"></p>
-      <ul class="steps" id="lvSteps"></ul>
-      <div class="conv"><div><span class="lbl">Convenio aplicado</span><b id="cvName"></b><span class="note" id="cvYear" style="margin:0"></span></div></div>
-      <p class="note" id="cvNote" style="margin:0"></p>
-    </div>
+  <section class="card" aria-label="Tus nóminas"><div class="hd"><h2>Tus nóminas</h2><div class="slg"><span><i class="ok"></i>Cobrado</span><span><i class="est"></i>Previsto</span><span><i class="gr"></i>Bruto</span></div></div><div class="strip" id="strip"></div></section>
+
+  <section class="card"><div class="hd"><h2>En casa</h2><span class="sm" id="homeT"></span></div><div class="home" id="home"></div></section>
+
+  <section class="card" id="work">
+    <div class="hd"><h2 id="calT">Roster</h2><button class="mini" type="button" id="bNextR"></button></div>
+    <div class="stats" id="tiles"></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend" id="legend"></div>
+    <p class="fine" id="workN"></p>
+  </section>
+
+  <section class="card rows" aria-label="Nivel y convenio">
+    <details id="oLvl"><summary><h2>Nivel salarial</h2><span class="val" id="lvNow"></span></summary>
+      <div class="prog" id="lvProg"><i id="lvBar" style="width:0"></i></div>
+      <p class="fine" id="lvTxt"></p><ul class="steps" id="lvSteps"></ul></details>
+    <details id="oCv"><summary><h2>Convenio</h2><span class="val" id="cvYear"></span></summary>
+      <b id="cvName"></b><p class="fine" id="cvNote"></p><p class="fine" id="payNote"></p></details>
   </section>
   </div>
 </main>
 
-<dialog id="dDay"><form class="dlg" method="dialog" id="fDay">
-  <h3 id="dayTitle">Día</h3>
+<dialog id="dDay"><form class="dlg" method="dialog" id="fDay" novalidate>
+  <h3 id="dayTitle" tabindex="-1" autofocus>Día</h3>
   <div class="types" id="dayTypes"></div>
   <div class="fields">
     <label>Saltos (sectores)<input id="fSec" type="number" min="0" max="8" inputmode="numeric"></label>
@@ -125,8 +103,8 @@
   </div>
 </form></dialog>
 
-<dialog id="dSet"><form class="dlg" method="dialog" id="fSet">
-  <h3>Ajustes de <span id="setWho"></span></h3>
+<dialog id="dSet"><form class="dlg" method="dialog" id="fSet" novalidate>
+  <h3 tabindex="-1" autofocus>Ajustes de <span id="setWho"></span></h3>
   <div class="fields">
     <label>Nombre<input id="sName"></label>
     <label>Puesto<input id="sRole"></label>
@@ -139,23 +117,23 @@
     <label>Seguridad Social (%)<input id="sSs" type="number" step="0.01"></label>
   </div>
   <div class="fields" id="sOpts"></div>
-  <h4>Importes del convenio · <span id="sLvName"></span></h4>
-  <div class="fields" id="sRates"></div>
+  <details class="box"><summary><h4>Importes del convenio</h4><span class="val" id="sLvName"></span></summary>
+  <div class="fields" id="sRates"></div></details>
   <div class="row">
     <button type="button" class="btn" id="setCancel">Cancelar</button>
     <button type="submit" class="btn primary">Guardar</button>
   </div>
-  <div class="conv" style="flex-direction:column;align-items:stretch">
-    <h4 style="margin:0">Datos</h4>
+  <div class="data">
+    <h4>Datos</h4>
     <div class="kv"><span>Publicados</span><b id="dUpd">—</b></div>
     <button type="button" class="btn" id="refresh">Buscar novedades</button>
     <button type="button" class="btn danger" id="discard" hidden>Descartar mis cambios en este móvil</button>
-    <p class="note" style="margin:0">Lo que cambies aquí se queda solo en este móvil. Para rosters, nóminas o un convenio nuevo, pásaselos a Claude en el chat.</p>
+    <p class="fine">Lo que cambies aquí se queda solo en este móvil. Para rosters, nóminas o un convenio nuevo, pásaselos a Claude en el chat.</p>
     <h4>Clave</h4>
-    <p class="note" style="margin:0">Quien la tenga puede ver vuestros sueldos. Guárdala en tu gestor de contraseñas y no la pegues en el chat.</p>
+    <p class="fine">Quien la tenga puede ver vuestros sueldos. Guárdala en tu gestor de contraseñas y no la pegues en el chat.</p>
     <button type="button" class="btn" id="copySec">Copiar mi clave</button>
     <button type="button" class="btn" id="copyPub2">Copiar código público</button>
-    <p class="note" id="ver" style="margin:0"></p>
+    <p class="fine" id="ver"></p>
   </div>
 </form></dialog>
 

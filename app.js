@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="2.3.1";
+const VERSION="3.0.0";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
@@ -184,65 +184,60 @@ function tag(d){
   return {SA:d.rv?["Reserva","RV"]:["Sin actividad","SA"],SBY:["Guardia","GU"],OFF:[d.ced?"Libre cedido":"Libre","L"],VAC:["Vacaciones","VAC"],CRS:["Curso / sim","CUR"],PER:[d.note||"Permiso","PER"],MED:[d.note||"Médico","MED"],OTH:[d.note||"Otro","—"]}[d.t];
 }
 /* ---------- render ---------- */
+const ICO={p1:'<span class="ico stripes" aria-hidden="true"><i></i><i></i><i></i></span>',p2:'<svg class="ico" viewBox="0 0 32 12" width="30" height="11" aria-hidden="true"><path fill="currentColor" d="M16 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM0 2h10l1 4-1 3H4l1.5-2.5H1.5zM32 2H22l-1 4 1 3h6l-1.5-2.5h4z"/></svg>'};
+const KN={"k-lay":"Viaje","k-sa":"SA","k-rv":"Reserva","k-sby":"Guardia","k-off":"Libre","k-vac":"Vacaciones","k-crs":"Curso / sim","k-per":"Permiso","k-med":"Médico","k-oth":"Otros"};
+const bars=(b,k,L,sign)=>{L=L.filter(x=>x[1]>.005);$(b).innerHTML=L.map(x=>'<i style="flex:'+x[1].toFixed(2)+' 0 0;background:var('+x[2]+')"></i>').join("");$(k).innerHTML=L.filter(x=>!x[4]).map(x=>'<span><i style="background:var('+x[2]+')"></i>'+x[0]+' <b>'+(sign||"")+eur0.format(x[1])+"</b></span>").join("")};
 function render(){
   document.documentElement.classList.toggle('pf-p2',pid==='p2');renderShell();if(!P())return;
   const p=P(),mo=cur(),pp=ym.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(ym),r=compute(pid,ym),M=r.M,ir=irpfOf(pid,ym),nk=nextKey(ym),pay=payOf(pid,nk),real=pay.real,pr=pay.pr,A=MES[m].toLowerCase(),N=nm(nk),before=contractPr(p,ym)===0;
   $("prev").disabled=nk<=FIRST;
-  $("who").innerHTML=Object.keys(profiles).map(id=>{const q=profiles[id];return '<button data-p="'+id+'" aria-pressed="'+(id===pid)+'"><i>'+esc((q.name||"?").charAt(0).toUpperCase())+"</i><span>"+esc(q.name)+"<small>"+esc(q.role)+"</small></span></button>"}).join("");
-  $("mname").innerHTML="Nómina de "+N+"<small>"+nk.slice(0,4)+" · "+(before?"primeros días":"horas de "+A)+"</small>";
-  const st=real?["ok","Cobrada"]:late(p,nk)?["miss","Estimada · falta la nómina"]:["est","Prevista"+(p.llega&&nk<=NOW?" · llega el "+p.llega+" "+nm(nextKey(nk)).slice(0,3):"")];
-  $("hState").className="state "+st[0];$("hState").innerHTML=(real?TICK:"")+st[1];
-  $("hLbl").textContent=p.name+" · "+(real?"cobraste":"vas a cobrar")+" (neto)";if(!real&&late(p,nk))$("hLbl").textContent=p.name+" · cobro estimado (neto)";
-  const done=ym<NOW;
-  $("flow").innerHTML='<div><span class="lbl">'+(before?"Contrato":done?"Trabajaste en":ym>NOW?"Trabajarás en":"Trabajas en")+"</span><b>"+(before?fdate(new Date(p.contract+"T00:00:00"),{day:"numeric",month:"short"}):A)+'</b><small class="num">'+(before?"empiezas en "+esc(p.company||"la empresa"):mo.empty?"falta el roster":(nf=>nf?hm(r.block)+" h · "+nf+(nf===1?" día":" días")+" de vuelo":r.c.CRS?r.c.CRS+" días de curso, sin vuelos":"sin vuelos")(r.c.f2+r.c.f4+r.c.fx))+'</small></div>'+
-    '<i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M21 12c0-.8-.7-1.5-1.5-1.5H14L9 3H7.2l2.4 7.5H5L3.4 8.4H2l1 3.6-1 3.6h1.4L5 13.5h4.6L7.2 21H9l5-7.5h5.5c.8 0 1.500-.7 1.500-1.500z" fill="currentColor"/></svg></i>'+
-    '<div><span class="lbl">'+(real?"Cobraste en":"Cobras en")+"</span><b>"+N+'</b><small>'+(before?"solo el fijo":"fijo + horas de "+A)+"</small></div>";
-  $("banner").hidden=before||!!real||!mo.empty;$("banTxt").textContent="Falta el roster de "+A+" de "+p.name+", así que esta nómina solo cuenta el fijo. Pásaselo a Claude en el chat.";
-  const big=eur(pay.net).split(",");$("hNet").innerHTML=pay.known?(real?big[0]+"<small>,"+big[1]+"</small>":eur0.format(pay.net)):"—";
+  $("who").innerHTML=Object.keys(profiles).map(id=>'<button class="whoBtn" data-p="'+id+'" aria-pressed="'+(id===pid)+'">'+(ICO[id]||"")+"<span>"+esc(profiles[id].name)+"</span></button>").join("");
+  const lt=!real&&late(p,nk),done=ym<NOW;
+  $("mname").textContent="Nómina de "+N;
+  $("msub").textContent=nk.slice(0,4)+" · "+(before?"solo el fijo, desde el "+fdate(new Date(p.contract+"T00:00:00"),{day:"numeric",month:"long"}):"horas de "+A)+(lt?" · falta la nómina":!real&&p.llega&&nk<=NOW?" · llega el "+p.llega+" "+nm(nextKey(nk)).slice(0,3):"");
+  $("hLbl").className="lb"+(real?" ok":"");$("hLbl").innerHTML=real?TICK+"Neto cobrado":lt?"Neto estimado":"Neto previsto";
+  $("banner").hidden=before||!!real||!mo.empty;$("banTxt").textContent="Esta nómina solo cuenta el fijo. Pásale a Claude en el chat el roster de "+A+" de "+p.name+".";
+  const big=eur(pay.net).split(",");$("hNet").innerHTML=pay.known?(real?big[0]+"<small>,"+big[1]+"</small>":eur0.format(pay.net)):"—";$("hGross").textContent=eur0.format(pay.gross);
+  /* del bruto al neto */
+  const vI=real?+real.irpf||0:pr.irpf,vS=real?+real.ss||0:pr.ss,oth=Math.max(0,pay.gross-pay.net-vI-vS);
+  bars("hBar","hKeys",[["Neto",pay.net,"--net",0,1],["IRPF",vI,"--irpf"],["Seg. Social",vS,"--ss"],["Otros descuentos",oth,"--seg-otros"]],"−");
+  if(!(vI>.005))$("hKeys").insertAdjacentHTML("afterbegin","<span>Sin retención de IRPF</span>");
+  $("hBar").setAttribute("aria-label","Del bruto te quedan "+eur0.format(pay.net));
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=!!real;if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;$("hSs").readOnly=!!real;
-  $("hRet").textContent="−"+eur0.format(pay.ret)+(real?" retenidos":" previstos");
-  $("hRetInfo").textContent=ir.src==="real"?"Te retuvieron "+eur(+real.irpf)+" de IRPF y "+eur(+real.ss)+" de Seguridad Social.":ir.src==="last"?"IRPF copiado de la nómina de "+nm(ir.nk)+". Puedes cambiarlo.":ir.src==="man"?"IRPF puesto a mano para esta nómina.":"IRPF de Ajustes: aún no hay nóminas.";
-  const segs=(real?realSegs(real):[["Fijo",pr.fix,"--seg-fijo"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--gold"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0)+(pr.bd?pr.bd.v:0),"--seg-otros"]]).filter(s=>s[1]>0);
-  const fixV=segs.filter(s=>s[0]==="Fijo").reduce((a,s)=>a+s[1],0);
-  $("hGross").textContent=eur0.format(pay.gross);$("hFix").textContent=eur0.format(fixV);$("hVar").textContent=eur0.format(pay.gross-fixV);
-  $("hBar").innerHTML=segs.map(s=>'<i style="flex:'+s[1].toFixed(2)+' 0 0;background:var('+s[2]+')" title="'+s[0]+" · "+eur(s[1])+'"></i>').join("");
-  $("hKeys").innerHTML=segs.map(s=>'<span><i style="background:var('+s[2]+')"></i>'+s[0]+' <b class="num">'+eur0.format(s[1])+"</b></span>").join("");
+  $("hRet").textContent="−"+eur0.format(vI+vS);$("rIrpf").textContent=(vI>.005?"−":"")+eur(vI);$("rSs").textContent=(vS>.005?"−":"")+eur(vS);
+  $("hRetInfo").textContent=(ir.src==="real"?"Lo que te retuvieron en esta nómina.":ir.src==="last"?"IRPF copiado de la nómina de "+nm(ir.nk)+". Toca los porcentajes para cambiarlos.":ir.src==="man"?"IRPF puesto a mano para esta nómina.":"IRPF de Ajustes: aún no hay nóminas.")+(pr.arrEx&&!real?" Los atrasos llevan un "+ARR_IRPF+" % fijo.":"");
+  const segs=real?realSegs(real):[["Fijo",pr.fix,"--seg-fijo"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--seg-atr"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0)+(pr.bd?pr.bd.v:0),"--seg-otros"]];
+  bars("cBar","cKeys",segs);
   renderStrip(nk);
 
   const fl=r.c.f2+r.c.f4+r.c.fx,sa=r.rate("sa");
-  const T=[["--ink",hm(r.block),"Horas block",M.hourMin?(r.over?hm(r.over)+" sobre las "+hm(r.minH)+" h":"faltan "+hm(r.minH-r.block)+" para las "+hm(r.minH)+" h"):(r.night?hm(r.night)+" nocturnas":"este mes")],
-    ["--c-4s",fl,"Días de vuelo",r.sec+" saltos en total"],
-    ["--c-2s",r.c.f2+" · "+r.c.f4,"2 saltos · 4 saltos",r.c.fx?r.c.fx+" con otro nº de saltos":"días de cada tipo"],
-    ["--c-sa",r.c.SA,r.c.RV?"SA y reserva":"Días de SA",r.c.RV?r.c.RV+" de reserva (RV)"+(sa?" · "+eur0.format(r.c.SA*sa):", no se cobran"):sa?eur0.format(r.c.SA*sa):"sin actividad, no se cobran"],
-    ["--c-sby",r.c.SBY,"Guardias",eur0.format(r.c.SBY*r.rate("imag"))],
-    ["--c-off",r.c.OFF,"Días libres",r.c.VAC?r.c.VAC+" de vacaciones aparte":"de "+n+" días"]];
-  $("tiles").innerHTML=T.map(t=>'<div class="tile"><i class="dot" style="background:var('+t[0]+')"></i><div class="v num">'+t[1]+'</div><div class="lbl">'+t[2]+'</div><div class="d num">'+t[3]+"</div></div>").join("");
+  $("tiles").innerHTML=[[hm(r.block),"Horas block",M.hourMin?(r.over?hm(r.over)+" sobre "+hm(r.minH):"faltan "+hm(r.minH-r.block)+" para "+hm(r.minH)):r.night?hm(r.night)+" nocturnas":""],[fl,"Días de vuelo",r.sec+(r.sec===1?" salto":" saltos")],[r.c.OFF,"Días libres",r.c.VAC?"+ "+r.c.VAC+" vacaciones":"de "+n+" días"]].map(t=>"<div><b>"+t[0]+"</b><span>"+t[1]+"</span><small>"+t[2]+"</small></div>").join("");
 
   /* hogar */
   let sumG=0,sumN=0,cnt=0,allReal=true;const ids=Object.keys(profiles);
-  $("homeT").textContent="En casa · nóminas de "+N;
-  $("home").innerHTML=ids.map(id=>{const q=profiles[id],c=payOf(id,nk);
-    if(!c.known)return '<button data-p="'+id+'"><span class="lbl">'+esc(q.name)+'</span><span class="v num">—</span><span class="d">Falta el roster de '+A+"</span></button>";
+  $("homeT").textContent="Nóminas de "+N;
+  const hr=(ic,a,b,c,d)=>'<span class="hi">'+ic+'</span><span class="hn"><b>'+a+"</b><small>"+b+'</small></span><span class="hv"><b>'+c+"</b><small>"+d+"</small></span>";
+  $("home").innerHTML=ids.map(id=>{const q=profiles[id],c=payOf(id,nk),B=x=>'<button type="button" data-p="'+id+'">'+x+"</button>";
+    if(!c.known)return B(hr(ICO[id]||"",esc(q.name),"Falta el roster de "+A,"—",""));
     sumG+=c.gross;sumN+=c.net;cnt++;if(!c.real)allReal=false;
-    return '<button data-p="'+id+'"><span class="lbl">'+esc(q.name)+'</span><span class="v num">'+eur0.format(c.net)+'</span><span class="d num">'+(c.real?"✓ cobrado":late(q,nk)?"estimado":"previsto")+" · "+eur0.format(c.gross)+" brutos</span></button>"}).join("")+
-    '<div class="t"><span class="lbl">Entre los dos</span><span class="v num">'+(cnt?eur0.format(sumN):"—")+'</span><span class="d num">'+(cnt?(allReal?"✓ cobrado":"con previsiones")+" · "+eur0.format(sumG)+" brutos"+(cnt<ids.length?" · falta uno":""):"Faltan los rosters")+"</span></div>";
+    return B(hr(ICO[id]||"",esc(q.name),c.real?"Cobrado":late(q,nk)?"Estimado":"Previsto",eur0.format(c.net),eur0.format(c.gross)+" brutos"))}).join("")+
+    '<div class="t">'+hr("","Entre los dos",cnt<ids.length?(cnt?"Falta uno":"Faltan los rosters"):allReal?"Todo cobrado":"Con previsiones",cnt?eur0.format(sumN):"—",cnt?eur0.format(sumG)+" brutos":"")+"</div>";
 
-  $("work").hidden=before;$("workT").textContent=(done?"Lo que trabajaste en ":ym>NOW?"Lo que trabajarás en ":"Lo que trabajas en ")+A;$("workN").textContent="Estas horas y dietas se pagan en la nómina de "+N+".";
-  $("calT").textContent="Roster de "+A;$("bNextR").textContent="Roster de "+N+" ›";$("bNextR").hidden=!Object.keys(monthOf(pid,nk).days).length;
+  $("work").hidden=before;$("workN").textContent="Se paga en la nómina de "+N+"."+(r.c.SA&&!sa?" Los días de SA"+(r.c.RV?" y de reserva":"")+" no se cobran aparte.":"")+" Toca un día para cambiarlo.";
+  $("calT").innerHTML=MES[m]+" <span>"+y+"</span>";$("bNextR").textContent=MES[(m+1)%12]+" ›";$("bNextR").hidden=!Object.keys(monthOf(pid,nk).days).length;
   let h=["L","M","X","J","V","S","D"].map(w=>'<div class="wd">'+w+"</div>").join("");
-  const off=(new Date(y,m,1).getDay()+6)%7;for(let b=0;b<off;b++)h+='<div class="day blank"></div>';
-  const isNow=(now.getFullYear()===y&&now.getMonth()===m);
-  for(let i=1;i<=n;i++){const d=mo.days[i],cls="day "+kind(d)+(isNow&&now.getDate()===i?" today":"");
-    if(!d){h+='<button class="'+cls+'" data-d="'+i+'" aria-label="Día '+i+', sin actividad"><span class="dn num">'+i+"</span></button>";continue}
-    const tg=tag(d),q=dayPay(d,p,M,r.rate),tm=(d.rep||d.end)?esc(d.rep||"")+"–"+esc(d.end||""):"";
-    h+='<button class="'+cls+'" data-d="'+i+'" aria-label="Día '+i+", "+esc(tg[0])+'"><span class="dn num">'+i+"</span>"+(d.pn?'<span class="pn">PERNOCTA</span>':"")+
-      '<span class="tag">'+esc(tg[0])+'</span><span class="tag-s">'+esc(tg[1])+"</span>"+(d.route?'<span class="rt">'+esc(d.route)+"</span>":"")+(tm?'<span class="meta num">'+tm+"</span>":"")+
-      '<span class="foot num"><b>'+(d.t==="FLT"&&d.block?hm(d.block):"")+"</b><i>"+(q.total?"+"+eur0.format(q.total):"")+"</i></span></button>";
-  }
+  const off=(new Date(y,m,1).getDay()+6)%7,isNow=(now.getFullYear()===y&&now.getMonth()===m),K=i=>i<1||i>n?"":kind(mo.days[i]),cnts={},secs={};for(let b=0;b<off;b++)h+='<div class="day blank"></div>';
+  for(let i=1;i<=n;i++){const d=mo.days[i],k=K(i),w=(off+i-1)%7,cls="day "+k+(!k||w===0||K(i-1)!==k?" a":"")+(!k||w===6||K(i+1)!==k?" z":"")+(isNow&&now.getDate()===i?" today":"");
+    if(!d){h+='<button class="'+cls+'" data-d="'+i+'" aria-label="Día '+i+', sin actividad"><span class="n">'+i+"</span></button>";continue}
+    cnts[k]=(cnts[k]||0)+1;if(d.t==="FLT")(secs[k]=secs[k]||new Set()).add(+d.sec||0);
+    const tg=tag(d),bk=d.t==="FLT"&&d.block?hm(d.block):"";
+    h+='<button class="'+cls+'" data-d="'+i+'" aria-label="Día '+i+", "+esc(tg[0])+(d.route?", "+esc(d.route):"")+(bk?", "+bk+" horas":"")+'"><span class="n">'+i+'</span><span class="l">'+esc(tg[1])+"</span>"+(bk?'<span class="h">'+bk+"</span>":"")+"</button>"}
   $("grid").innerHTML=h;
+  $("legend").innerHTML=["k-2s","k-4s"].concat(Object.keys(KN)).filter(k=>cnts[k]).map(k=>{const S=secs[k]?[...secs[k]].filter(Boolean).sort():[];
+    return '<span><i class="'+k+'"></i>'+(KN[k]||(S.length?S.join(" y ")+(S.length===1&&S[0]===1?" salto":" saltos"):"Vuelo"))+" <b>"+cnts[k]+"</b></span>"}).join("");
 
   const line=(a,b,v,neg)=>"<tr><td>"+esc(a)+(b?"<small>"+esc(b)+"</small>":"")+'</td><td class="num'+(neg?" neg":"")+'">'+(neg?"−":"")+eur(v)+"</td></tr>",sec=t=>'<tr class="sec"><td colspan="2">'+t+"</td></tr>";
-  $("tblT").textContent="Nómina de "+N;$("tblN").textContent=real?"Los conceptos de tu nómina real.":"Lo que calcula la app con tu roster de "+A+" y tu convenio.";
+  $("tblN").textContent=real?"Los conceptos de tu nómina real.":"Lo que calcula la app con tu roster de "+A+" y tu convenio.";
   if(real){const L=real.lineas||[],of=t=>L.filter(l=>l.tipo===t);
     $("tbl").innerHTML=sec("Lo que te pagan")+of("devengo").map(l=>line(l.concepto,"",+l.importe)).join("")+'<tr class="sub2"><td>Bruto</td><td class="num">'+eur(+real.totalDevengos)+"</td></tr>"+
       sec("Lo que te quitan")+of("deduccion").map(l=>line(l.concepto,"",+l.importe,1)).join("")+(+real.irpf?"":line("IRPF","No te retuvieron nada",0))+'<tr class="tot"><td>Neto cobrado</td><td class="num">'+eur(+real.liquido)+"</td></tr>"+
@@ -264,7 +259,7 @@ function render(){
   if(p.cobro&&nk<=p.cobro.hasta)$("lvTxt").textContent="Hasta la nómina de "+nm(p.cobro.hasta)+" te pagan como "+M.levels[p.cobro.lvl].n+"; la diferencia va en los atrasos de "+nm(nextKey(p.cobro.hasta))+". "+$("lvTxt").textContent;
   const list=ch.length>1?ch:M.levels.map((_,i)=>({i:i,from:null})).filter(s=>!M.levels[s.i].skip||s.i===li);
   $("lvSteps").innerHTML=list.map(s=>{const LL=M.levels[s.i];return '<li class="'+(s.i===li?"on":"")+'"><span>'+esc(LL.n)+(s.from?" · desde "+fdate(s.from,{month:"short",year:"numeric"}):"")+'</span><span class="num">'+eur0.format(annual(M,LL,p))+" / año</span></li>"}).join("");
-  renderCmp();$("cvName").textContent=M.name;$("cvYear").textContent="Tablas de "+M.year+(p.model?" · modificado en este móvil":"");$("cvNote").textContent=(M.note||"").replace(/usa Actualizar convenio/,"pásaselas a Claude en el chat");
+  renderCmp();$("cvName").textContent=M.name+(p.model?" · modificado en este móvil":"");$("cvYear").textContent="Tablas de "+M.year;$("cvNote").textContent=(M.note||"").replace(/usa Actualizar convenio/,"pásaselas a Claude en el chat");
 }
 /* ---------- datos: lo publicado manda; encima van los cambios de este móvil ---------- */
 let pub=null,box=lsGet("box"),key=lsGet("key"),loc=lsGet("local")||{};
@@ -330,7 +325,7 @@ const when=s=>{const d=new Date(s||"");return isNaN(d)?"—":d.toLocaleDateStrin
 const standalone=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
 function renderShell(){
   const off=!navigator.onLine||net.err,s=$("sync");s.classList.toggle("off",off);s.textContent=net.loading?"Actualizando…":off?"Sin conexión":pub?"Al día":"";
-  $("heroData").hidden=$("content").hidden=$("bSet").hidden=!pub;$("heroData").style.display=$("content").style.display=pub?"contents":"none";
+  $("who").hidden=$("content").hidden=$("bSet").hidden=!pub;$("content").style.display=pub?"contents":"none";
   const el=$("welcome");let h="";
   if(!pub){
     const err=w.msg?'<p class="err">'+esc(w.msg)+"</p>":"",code=key?'<div class="code">'+esc(pubCode(key))+'</div><button class="btn primary" type="button" data-w="copyPub">Copiar código público</button>':"";
@@ -454,14 +449,17 @@ function realSegs(n){const o={};(n.lineas||[]).filter(l=>l.tipo==="devengo").for
 function renderStrip(sel){
   let last=NOW;Object.keys(noms).forEach(k=>{if(k.indexOf(pid+"_")===0&&k.slice(pid.length+1)>last)last=k.slice(pid.length+1)});
   Object.keys(months).forEach(k=>{const q=k.split("|");if(q[0]===pid&&!months[k].empty&&nextKey(q[1])>last)last=nextKey(q[1])});if(sel>last)last=sel;
-  const L=[];for(let k=FIRST;k<=last;k=nextKey(k))L.push([k,payOf(pid,k)]);const mx=Math.max.apply(null,L.map(x=>x[1].known?x[1].net:0))||1;
-  $("strip").innerHTML=L.map(x=>{const k=x[0],c=x[1],cls=c.real?"ok":"est";return '<button type="button" data-k="'+k+'" class="'+cls+'"'+(k===sel?' aria-current="true"':"")+' aria-label="Nómina de '+nm(k)+", "+(c.known?eur0.format(c.net)+(c.real?" cobrados":" previstos"):"sin datos")+'"><b class="num">'+(c.known?eur0.format(c.net):"—")+'</b><span class="col"><i style="height:'+(c.known?Math.max(6,c.net/mx*100):0).toFixed(0)+'%"></i></span><span class="mo">'+nm(k).slice(0,3)+(c.real?TICK:"")+"</span></button>"}).join("");
+  const L=[];for(let k=FIRST;k<=last;k=nextKey(k))L.push([k,payOf(pid,k)]);const mx=Math.max.apply(null,L.map(x=>x[1].known?x[1].gross:0))||1;
+  $("strip").innerHTML=L.map(x=>{const k=x[0],c=x[1],cls=c.real?"ok":"est";return '<button type="button" data-k="'+k+'" class="'+cls+'"'+(k===sel?' aria-current="true"':"")+' aria-label="Nómina de '+nm(k)+", "+(c.known?eur0.format(c.net)+(c.real?" cobrados":" previstos"):"sin datos")+'"><b class="num">'+(c.known?eur0.format(c.net):"—")+'</b><span class="col">'+(c.known?'<span class="gr" style="height:'+Math.max(6,c.gross/mx*100).toFixed(0)+'%"><i style="height:'+(c.net/c.gross*100).toFixed(1)+'%"></i></span>':"")+'</span><span class="mo">'+nm(k).slice(0,3)+(c.real?TICK:"")+"</span></button>"}).join("");
   const st=$("strip"),on=st.querySelector("[aria-current]");if(on)st.scrollLeft=on.offsetLeft-(st.clientWidth-on.offsetWidth)/2}
 $("strip").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b){ym=prevKey(b.dataset.k);render()}});
-$("bNextR").addEventListener("click",()=>{go(1);$("work").scrollIntoView()});
+$("bNextR").addEventListener("click",()=>go(1));
+/* deslizar cambia de nómina */
+["pay","work"].forEach(id=>{const el=$(id);let x=0,y=0;el.addEventListener("touchstart",e=>{x=e.touches.length===1?e.touches[0].clientX:NaN;y=e.touches[0].clientY},{passive:true});
+  el.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-x;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(t.clientY-y))go(dx<0?1:-1)},{passive:true})});
 function renderCmp(){
-  const el=$("cmp"),nk=nextKey(ym),pay=payOf(pid,nk),real=pay.real,pr=pay.pr;el.hidden=!real||contractPr(P(),ym)===0;if(el.hidden)return;
-  if(pr.prevEmpty){el.innerHTML="<h2>¿Acertó la app?</h2><p class=\"note\" style=\"margin:0\">Falta el roster de "+nm(ym)+" de "+esc(P().name)+" para comparar esta nómina.</p>";return}
+  const el=$("cmp"),nk=nextKey(ym),pay=payOf(pid,nk),real=pay.real,pr=pay.pr;$("oCmp").hidden=!real||contractPr(P(),ym)===0;if($("oCmp").hidden)return;
+  if(pr.prevEmpty){$("sCmp").textContent="Falta el roster";el.innerHTML="<p class=\"fine\">Falta el roster de "+nm(ym)+" de "+esc(P().name)+" para comparar esta nómina.</p>";return}
   const f2=v=>(+v||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"}),d=pay.net-pr.net,sg=v=>(v>0?"+":v<0?"−":"")+f2(Math.abs(v)),ok=Math.abs(d)<5;
   const row=(n,a,b,neg,cls)=>{if(neg){a=-a;b=-b}const q=b-a;return '<tr class="'+(cls||"")+'"><td>'+n+'</td><td class="num">'+f2(a)+'</td><td class="num">'+f2(b)+'</td><td class="num"><span class="'+(Math.abs(q)<1?"":q>0?"pos":"neg2")+'">'+sg(Math.abs(q)<.005?0:q)+"</span></td></tr>"};
   /* concepto a concepto */
@@ -469,11 +467,12 @@ function renderCmp(){
   const RX=[["Atrasos",/atraso/i,pr.arr],["Días vendidos",/libre|cedid/i,pr.xt],["Vacaciones",/vacac/i,r0.vacPay],["Dietas",/dieta/i,r0.dietas+cd],["Plus alimenticio",/alimentic/i,r0.pali],["Guardias",/imaginaria/i,r0.imag],["Nocturnidad",/nocturn/i,r0.noct],["Horas de actividad",/horas actividad/i,r0.actPay],["Horas de vuelo",/hora/i,r0.horas],["Fijo",/base|disponib|transporte|paga|raz[oó]n viaje|sobrecargo|complementos? it/i,pr.fix],["Otros",/./,r0.otros-cd]];
   const cat=c=>EXR.test(c)?"":RX.find(x=>x[1].test(c))[0],conc=RX.map(x=>[x[0],x[2],sum(c=>cat(c)===x[0])]).reverse().filter(x=>Math.abs(x[1])>.005||x[2]);conc.sort((a,b)=>(a[0]==="Otros")-(b[0]==="Otros"));
   const ex=[["Comidas a bordo",/abono comidas/i],["Comisión de ventas",/comisi[oó]n/i],["Prima por objetivos",/objetivos/i]].map(x=>[x[0],sum(c=>x[1].test(c))]).filter(x=>x[1]),exT=ex.reduce((a,x)=>a+x[1],0),exB=exT-sum(c=>/abono comidas/i.test(c)),dq=d-(exT-exB*((+P().ss||0)+pr.v)/100);
-  const fx=ex.length?'<p class="note" style="margin-top:4px">'+ex.map(x=>x[0]+" ("+f2(x[1])+" €)").join(", ").replace(/, ([^,]*,\d\d €\))$/," y $1")+" no salen del roster. Contándolo, la app se desvía <b>"+f2(Math.abs(dq))+" €</b>.</p>":"";
-  el.innerHTML='<h2>¿Acertó la app?</h2><div class="vs"><div class="box est"><span>Calculado</span><b class="num">'+f2(pr.net)+' €</b><small>Con el roster de '+nm(ym)+'</small></div><div class="box real"><span>Cobrado</span><b class="num">'+f2(pay.net)+' €</b><small>Nómina de '+nm(nk)+'</small></div></div>'+
-    '<p class="vsdif">'+(Math.abs(d)<.015?"✓ Cuadra al céntimo.":Math.abs(d)<1?"✓ Clavado: menos de 1 € de diferencia.":(ok?"✓ Casi clavado: ":"")+"<b>"+f2(Math.abs(d))+" €</b> "+(d>0?"más":"menos")+" de lo calculado.")+'</p>'+fx+'<details><summary>Ver la comparación</summary><table><tr><th></th><th>Calculado</th><th>Real</th><th>Dif.</th></tr>'+
+  const fx=ex.length?'<p class="fine">'+ex.map(x=>x[0]+" ("+f2(x[1])+" €)").join(", ").replace(/, ([^,]*,\d\d €\))$/," y $1")+" no salen del roster. Contándolo, la app se desvía <b>"+f2(Math.abs(dq))+" €</b>.</p>":"";
+  $("sCmp").textContent=Math.abs(d)<.015?"Al céntimo":"A "+f2(Math.abs(ex.length?dq:d))+" €";
+  el.innerHTML='<div class="vs"><div class="box est"><span>Calculado</span><b class="num">'+f2(pr.net)+' €</b><small>Con el roster de '+nm(ym)+'</small></div><div class="box real"><span>Cobrado</span><b class="num">'+f2(pay.net)+' €</b><small>Nómina de '+nm(nk)+'</small></div></div>'+
+    '<p class="vsdif">'+(Math.abs(d)<.015?"✓ Cuadra al céntimo.":Math.abs(d)<1?"✓ Clavado: menos de 1 € de diferencia.":(ok?"✓ Casi clavado: ":"")+"<b>"+f2(Math.abs(d))+" €</b> "+(d>0?"más":"menos")+" de lo calculado.")+'</p>'+fx+'<table><tr><th></th><th>Calculado</th><th>Real</th><th>Dif.</th></tr>'+
     conc.map(x=>row(x[0],x[1],x[2])).join("")+ex.map(x=>'<tr><td>'+x[0]+'</td><td class="num">—</td><td class="num">'+f2(x[1])+"</td><td></td></tr>").join("")+
-    row("Bruto",pr.total,+real.totalDevengos,0,"sum")+row("Seg. Social",pr.ss,+real.ss,1)+row("IRPF",pr.irpf,+real.irpf,1)+row("Neto",pr.net,pay.net,0,"liq")+"</table></details>";
+    row("Bruto",pr.total,+real.totalDevengos,0,"sum")+row("Seg. Social",pr.ss,+real.ss,1)+row("IRPF",pr.irpf,+real.irpf,1)+row("Neto",pr.net,pay.net,0,"liq")+"</table>";
 }
 /* ---------- retenciones en la cabecera ---------- */
 let retT=null;
@@ -485,7 +484,7 @@ let retT=null;
 function splash(){
   if(standalone||!/iP(hone|ad)/.test(navigator.userAgent))return;
   try{const r=devicePixelRatio,W=screen.width*r,H=screen.height*r,c=document.createElement("canvas"),x=c.getContext("2d"),im=new Image();c.width=W;c.height=H;
-    im.onload=()=>{x.fillStyle="#0F4029";x.fillRect(0,0,W,H);const s=W*.3,l=(W-s)/2,t=H*.38;x.save();x.beginPath();x.roundRect(l,t,s,s,s*.225);x.clip();x.drawImage(im,l,t,s,s);x.restore();
+    im.onload=()=>{x.fillStyle="#0B2C1F";x.fillRect(0,0,W,H);const s=W*.3,l=(W-s)/2,t=H*.38;x.save();x.beginPath();x.roundRect(l,t,s,s,s*.225);x.clip();x.drawImage(im,l,t,s,s);x.restore();
       const k=document.createElement("link");k.rel="apple-touch-startup-image";k.href=c.toDataURL("image/png");document.head.append(k)};
     im.src="icons/icon-512.png"}catch(e){}
 }

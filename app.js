@@ -1,12 +1,13 @@
 (function(){
 "use strict";
-const VERSION="1.0.0";
+const VERSION="1.1.0";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 const TYPES={FLT:"Vuelo",SA:"SA",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
 const KCLS={FLT:"k-4s",SA:"k-sa",SBY:"k-sby",OFF:"k-off",VAC:"k-vac",CRS:"k-crs",PER:"k-per",MED:"k-med",OTH:"k-oth"};
 const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
 let profiles={}, models={}, noms={}, months={}, pid="p1";
+const FIRST="2026-09"; /* primer mes de la app */
 const now=new Date(); let ym=now.getFullYear()+"-"+pad(now.getMonth()+1), editing=null, editType="FLT";
 
 function $(id){return document.getElementById(id)}
@@ -46,6 +47,16 @@ function actH(d,M){
   let a=mins(d.rep),b=mins(d.end);if(isNaN(a)||isNaN(b))return 0;if(b<a)b+=1440;
   return (b-a+(+M.pre||0)+(+M.post||0))/60;
 }
+/* Límite exento de la dieta del tripulante (art. 9 RIRPF): España o extranjero, según dónde haga más vuelos ese día */
+const ES=new Set("MAD BCN VLC ALC AGP PMI IBZ MAH SVQ BIO SDR OVD VGO SCQ LCG LEI GRX XRY RMU MJV REU GRO LEN VLL SLM ZAZ HSK PNA EAS VIT RJL RGS BJZ ABC ODB ILD CDT TEV LPA TFN TFS ACE FUE SPC GMZ VDE MLN JCU".split(" "));
+function abroad(d){const a=String(d.route||"").toUpperCase().match(/[A-Z]{3}/g)||[];if(a.length<2)return !!d.intl;let i=0;for(let k=1;k<a.length;k++)if(!ES.has(a[k-1])||!ES.has(a[k]))i++;return i>0&&i>=a.length-1-i}
+/* IRPF de cada mes: el de la nómina en que se cobró; si aún no ha llegado, el puesto a mano o el de la última nómina */
+function realIrpf(n){if(n.irpfPct!=null)return +n.irpfPct;let b=+n.totalDevengos||0;(n.lineas||[]).forEach(l=>{const v=+l.importe||0;
+  if(l.tipo==="devengo"&&/exent|abono comidas/i.test(l.concepto))b-=v;else if(l.tipo==="especie"&&!/seguro/i.test(l.concepto))b+=v});return b>0?Math.round((+n.irpf||0)/b*1e4)/100:0}
+function lastNom(id,before){const k=Object.keys(noms).filter(x=>x.indexOf(id+"_")===0&&x.slice(id.length+1)<before).sort().pop();return k?k.slice(id.length+1):null}
+function irpfOf(id,key){const nk=nextKey(key),n=noms[id+"_"+nk];if(n)return {v:realIrpf(n),src:"real",nk,n};
+  const l=lastNom(id,nk),auto=l?realIrpf(noms[id+"_"+l]):+profiles[id].irpf||0,man=(profiles[id].irpfMan||{})[key];
+  return {v:man!=null?+man:auto,auto,src:man!=null?"man":l?"last":"set",nk:l}}
 const EXL={pInt:91.35,pInt34:91.35,dInt:48.08,dIntT:0,pNac:53.34,dNac:26.67};
 function dayPay(d,p,M,rate){
   const o={horas:0,noct:0,dietas:0,pali:0,imag:0,otros:0,exc:0,dN:0,dI:0,pN:0,pI:0,pern:0,dT:0,p34:0,ex:0};
@@ -87,6 +98,7 @@ function compute(id,key,noVac){
   for(const k in days){const d=days[k];if(!d)continue;const q=dayPay(d,p,M,rate);
     ["horas","noct","dietas","pali","imag","otros","exc","dN","dI","pN","pI","pern","dT","p34","ex"].forEach(f=>{r[f]+=q[f]});
     if(q.pali)r.nPali++;
+    if(M.diet!=="nacint"&&q.dN)r.ex+=Math.min(d.t==="FLT"&&abroad(d)?66.11:36.06,rate("dieta"));
     if(d.t==="FLT"){r.block+=+d.block||0;r.night+=+d.night||0;r.sec+=+d.sec||0;if(+d.sec===2)r.c.f2++;else if(+d.sec===4)r.c.f4++;else r.c.fx++}
     else if(r.c[d.t]!=null)r.c[d.t]++;
   }
@@ -127,8 +139,8 @@ function compute(id,key,noVac){
     r.rows.push(["Vacaciones · media de variables",r.c.VAC+" días × "+eur(va.avg/30)+"/día"+(va.n?" · media de "+va.n+(va.n===1?" mes":" meses")+" con datos de los 6 anteriores (horas de vuelo, actividad, imaginaria y nocturnas), art. 6.4":" · faltan meses anteriores para calcular la media"),r.vacPay])}
   r.vars=r.horas+r.noct+r.dietas+r.pali+r.imag+r.otros+r.actPay+r.vacPay;
   r.total=r.fix+r.vars;
-  const exento=M.diet==="nacint"?r.ex:r.dN*Math.min(36.06,rate("dieta"))+r.c.CRS*Math.min(36.06,rate("curso"));r.exento=exento;
-  r.base=Math.max(0,r.total-exento);r.irpfAmt=r.base*(+p.irpf||0)/100;const prorr=(M.extraMonths||[]).length?M.fixed.reduce((a,f)=>a+((f.pagas>12&&!(f.opt&&!(p.opts||{})[f.id]))?(+L.fx[f.id]||0)*(f.pagas-12)/12:0),0)*pr:0;
+  const exento=M.diet==="nacint"?r.ex:r.ex+r.c.CRS*Math.min(36.06,rate("curso"));r.exento=exento;
+  r.base=Math.max(0,r.total-exento);r.irpfAmt=r.base*irpfOf(id,key).v/100;const prorr=(M.extraMonths||[]).length?M.fixed.reduce((a,f)=>a+((f.pagas>12&&!(f.opt&&!(p.opts||{})[f.id]))?(+L.fx[f.id]||0)*(f.pagas-12)/12:0),0)*pr:0;
   r.prorr=prorr;r.ssBase=Math.max(0,r.base-(r.extraPaid||0)+prorr);r.ssMinUsed=(+p.ssMin||0)>r.ssBase;r.ssAmt=r.ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)-r.ssBase)*0.0485;
   r.net=r.total-r.irpfAmt-r.ssAmt;
   return r;
@@ -147,13 +159,16 @@ function tag(d){
 /* ---------- render ---------- */
 function render(){
   document.documentElement.classList.toggle('pf-p2',pid==='p2');renderShell();if(!P())return;
-  const p=P(),mo=cur(),pp=ym.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(ym),r=compute(pid,ym),M=r.M;
+  const p=P(),mo=cur(),pp=ym.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(ym),r=compute(pid,ym),M=r.M,ir=irpfOf(pid,ym);
+  $("prev").disabled=ym<=FIRST;
   $("who").innerHTML=Object.keys(profiles).map(id=>{const q=profiles[id];return '<button data-p="'+id+'" aria-pressed="'+(id===pid)+'"><i>'+esc((q.name||"?").charAt(0).toUpperCase())+"</i><span>"+esc(q.name)+"<small>"+esc(q.role)+"</small></span></button>"}).join("");
   $("mname").textContent=MES[m]+" "+y;$("hWhen").textContent="Las dietas y horas de "+MES[m].toLowerCase()+" las cobras en la nómina de "+MES[(m+1)%12].toLowerCase();$("hMonth").textContent=MES[m].toLowerCase();$("hName").textContent=p.name;
   $("banner").hidden=!(mo.example||mo.empty);$("banTxt").textContent="Este mes aún no tiene roster de "+p.name+". Solo se cuenta el fijo. Pásaselo a Claude en el chat para ver la nómina completa.";
   $("hGross").textContent=eur0.format(r.total);$("hNet").textContent=eur0.format(r.net);
-  if(document.activeElement!==$("hIrpf"))$("hIrpf").value=p.irpf;if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;
-  $("hRet").textContent="−"+eur0.format(r.irpfAmt+r.ssAmt)+" retenidos";$("hFix").textContent=eur0.format(r.fix);$("hVar").textContent=eur0.format(r.vars);
+  if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=ir.src==="real";if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;
+  $("hRet").textContent="−"+eur0.format(ir.n?(+ir.n.irpf||0)+(+ir.n.ss||0):r.irpfAmt+r.ssAmt)+(ir.n?" retenidos":" previstos");
+  const nm=k=>MES[+k.split("-")[1]-1].toLowerCase();
+  $("hRetInfo").textContent=ir.src==="real"?"Retenido en la nómina de "+nm(ir.nk)+": "+eur(+ir.n.irpf)+" de IRPF y "+eur(+ir.n.ss)+" de Seguridad Social.":ir.src==="last"?"Falta la nómina de "+nm(nextKey(ym))+": se aplica el IRPF de la última ("+nm(ir.nk)+").":ir.src==="man"?"Falta la nómina de "+nm(nextKey(ym))+": IRPF puesto a mano para este mes.":"Aún sin nóminas: se aplica el IRPF de Ajustes.";$("hFix").textContent=eur0.format(r.fix);$("hVar").textContent=eur0.format(r.vars);
   const segs=[["Fijo",r.fix,"--seg-fijo"],["Horas",r.horas+r.noct+r.actPay,"--seg-horas"],["Dietas",r.dietas+r.pali,"--seg-dietas"],["Guardias",r.imag,"--seg-imag"],[r.vacPay?"Vacaciones y otros":"Otros",r.otros+(r.vacPay||0),"--seg-otros"]].filter(s=>s[1]>0);
   $("hBar").innerHTML=segs.map(s=>'<i style="flex:'+s[1].toFixed(2)+' 0 0;background:var('+s[2]+')" title="'+s[0]+" · "+eur(s[1])+'"></i>').join("");
   $("hKeys").innerHTML=segs.map(s=>'<span><i style="background:var('+s[2]+')"></i>'+s[0]+' <b class="num">'+eur0.format(s[1])+"</b></span>").join("");
@@ -189,7 +204,7 @@ function render(){
 
   $("tbl").innerHTML=r.rows.map(x=>x[0]==="sec"?'<tr class="sec"><td colspan="2">'+x[1]+"</td></tr>":"<tr><td>"+esc(x[0])+(x[1]?"<small>"+esc(x[1])+"</small>":"")+'</td><td class="num">'+eur(x[2])+"</td></tr>").join("")+
     '<tr class="sub2"><td>Bruto del mes</td><td class="num">'+eur(r.total)+"</td></tr>"+
-    '<tr><td>Retención IRPF · '+pc(p.irpf)+' %<small>Sobre '+eur(r.base)+': la parte exenta de las dietas no tributa</small></td><td class="num neg">−'+eur(r.irpfAmt)+"</td></tr>"+
+    '<tr><td>Retención IRPF · '+pc(ir.v)+' %<small>Sobre '+eur(r.base)+': la parte exenta de las dietas no tributa</small></td><td class="num neg">−'+eur(r.irpfAmt)+"</td></tr>"+
     '<tr><td>Seguridad Social · '+pc(p.ss)+' %'+(r.ssMinUsed?'<small>Contingencias comunes sobre la base mínima de tu grupo ('+eur(+p.ssMin)+')</small>':'')+'</td><td class="num neg">−'+eur(r.ssAmt)+"</td></tr>"+
     '<tr class="tot"><td>Neto aproximado</td><td class="num">'+eur(r.net)+"</td></tr>";
   $("payNote").textContent=(M.payNote||"")+(M.hourMin?" Las horas de vuelo se pagan por block (calzos a calzos). La actividad, que solo cuenta para las horas de actividad, va desde la firma "+hm(M.pre/60)+" antes de la primera salida hasta "+M.post+" min después de calzos en la última llegada, salvo que indiques la actividad del día.":"");
@@ -298,7 +313,7 @@ $("discard").addEventListener("click",()=>{if(!confirm("¿Descartar los cambios 
 
 function nextKey(key){const p=key.split("-"),d=new Date(+p[0],+p[1],1);return d.getFullYear()+"-"+pad(d.getMonth()+1)}
 function prevKey(key){const p=key.split("-"),d=new Date(+p[0],+p[1]-2,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)}
-function go(delta){const p=ym.split("-"),d=new Date(+p[0],+p[1]-1+delta,1);ym=d.getFullYear()+"-"+pad(d.getMonth()+1);render()}
+function go(delta){const p=ym.split("-"),d=new Date(+p[0],+p[1]-1+delta,1),k=d.getFullYear()+"-"+pad(d.getMonth()+1);if(k<FIRST)return;ym=d.getFullYear()+"-"+pad(d.getMonth()+1);render()}
 function setProfile(id){if(!profiles[id])return;pid=id;lsSet("active",id);render();window.scrollTo(0,0)}
 $("who").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(b)setProfile(b.dataset.p)});
 $("home").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(b)setProfile(b.dataset.p)});
@@ -369,7 +384,7 @@ function predPay(id,key){
   const pk=prevKey(key),prevEmpty=!!monthOf(id,pk).empty;monthOf(id,key);const r1=compute(id,key),r0=compute(id,pk),p=profiles[id];
   const total=r1.fix+r0.vars,ex=r0.exento||0,base=Math.max(0,total-ex);
   const ssBase=Math.max(0,base-(r1.extraPaid||0)+(r1.prorr||0));
-  const ss=ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)-ssBase)*0.0485,irpf=base*(+p.irpf||0)/100;
+  const ss=ssBase*(+p.ss||0)/100+Math.max(0,(+p.ssMin||0)-ssBase)*0.0485,irpf=base*irpfOf(id,pk).v/100;
   return {pk,prevEmpty,fix:r1.fix,vars:r0.vars,total,ss,irpf,net:total-ss-irpf};
 }
 function renderCmp(){
@@ -397,8 +412,8 @@ function renderCmp(){
 /* ---------- retenciones en la cabecera ---------- */
 let retT=null;
 ["hIrpf","hSs"].forEach(id=>{const el=$(id),key=id==="hIrpf"?"irpf":"ss",max=id==="hIrpf"?60:20;
-  el.addEventListener("input",()=>{const v=parseFloat(el.value.replace(",","."));if(!isFinite(v))return;P()[key]=Math.max(0,Math.min(max,v));render();clearTimeout(retT);retT=setTimeout(saveProfiles,800)});
-  el.addEventListener("change",()=>{clearTimeout(retT);el.value=P()[key];saveProfiles();toast("Retención de "+P().name+" guardada")})});
+  el.addEventListener("input",()=>{const v=parseFloat(el.value.replace(",","."));if(!isFinite(v))return;const x=Math.max(0,Math.min(max,v));if(key==="irpf"){const q=irpfOf(pid,ym);if(q.src==="real")return;const m=Object.assign({},P().irpfMan);if(x===q.auto)delete m[ym];else m[ym]=x;if(Object.keys(m).length)P().irpfMan=m;else delete P().irpfMan}else P()[key]=x;render();clearTimeout(retT);retT=setTimeout(saveProfiles,800)});
+  el.addEventListener("change",()=>{clearTimeout(retT);if(el.readOnly)return;el.value=key==="irpf"?irpfOf(pid,ym).v:P()[key];saveProfiles();toast("Retención de "+P().name+" guardada")})});
 
 /* ---------- pantalla de carga de iOS, dibujada a la medida del móvil ---------- */
 function splash(){

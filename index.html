@@ -47,6 +47,7 @@
       <label for="hIrpf">IRPF <input id="hIrpf" type="number" step="0.1" min="0" max="60" inputmode="decimal"> %</label>
       <label for="hSs">Seg. Social <input id="hSs" type="number" step="0.01" min="0" max="20" inputmode="decimal"> %</label>
       <span class="num" id="hRet"></span>
+      <p class="num" id="hRetInfo"></p>
     </div>
     <div class="bar" id="hBar" role="img" aria-label="Reparto del bruto por concepto"></div>
     <div class="keys" id="hKeys"></div>
@@ -131,7 +132,7 @@
     <label class="full check"><input id="sAuto" type="checkbox"> Subir de nivel automáticamente al cumplir la permanencia</label>
     <label>Fecha de contrato<input id="sContract" type="date"></label>
     <label id="sSbWrap">Prima de sobrecargo<select id="sSb"><option value="0">No</option><option value="0.75">75 % (primeros 3 años)</option><option value="1">100 %</option></select></label>
-    <label>Retención IRPF (%)<input id="sIrpf" type="number" step="0.1"></label>
+    <label>IRPF si aún no hay nóminas (%)<input id="sIrpf" type="number" step="0.1"></label>
     <label>Seguridad Social (%)<input id="sSs" type="number" step="0.01"></label>
   </div>
   <div class="fields" id="sOpts"></div>

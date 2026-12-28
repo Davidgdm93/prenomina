@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="3.0.5";
+const VERSION="3.0.6";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
@@ -209,7 +209,7 @@ function render(){
   const vI=real?+real.irpf||0:pr.irpf,vS=real?+real.ss||0:pr.ss,oth=Math.max(0,pay.gross-pay.net-vI-vS);
   /* con atrasos conviven dos tipos: se enseña el que resulta de todo el mes */
   const pcI=pc(Math.round((pr.arrEx&&!real?vI/(pr.base+especie(pid,nk,1))*100:ir.v)*10)/10);
-  bars("hBar","hKeys",[["Neto",pay.net,"--net",0,1],["IRPF <em>"+pcI+" %</em>",vI,"--irpf"],["Seg. Social",vS,"--ss"],["Otros descuentos",oth,"--seg-otros"]],"−");
+  bars("hBar","hKeys",[["Neto",pay.net,"--net",0,1],["IRPF <em>"+pcI+" %</em>",vI,"--irpf"],["Seg. Social <em>"+pc(p.ss)+" %</em>",vS,"--ss"],["Otros descuentos",oth,"--seg-otros"]],"−");
   if(!(vI>.005))$("hKeys").insertAdjacentHTML("afterbegin",'<span><i style="background:var(--irpf)"></i>IRPF <em>0 %</em></span>');
   $("hBar").setAttribute("aria-label","Del bruto te quedan "+eur0.format(pay.net));
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=!!real;if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;$("hSs").readOnly=!!real;

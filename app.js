@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="3.0.3";
+const VERSION="3.0.4";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
@@ -110,6 +110,11 @@ function vacAvg(id,key){let sum=0,n=0,k=key;
     if(real){sum+=(real.lineas||[]).filter(x=>x.tipo==="devengo"&&/horas vuelo|imaginaria|nocturn|horas actividad/i.test(x.concepto)).reduce((a,x)=>a+(+x.importe||0),0);n++}
     else if(c){sum+=c.horas+c.noct+c.imag+c.actPay;n++}}
   return {avg:n?sum/n:0,n}}
+const extraName=k=>"Paga extra de "+(k.slice(5)==="12"?"Navidad":k.slice(5)==="06"?"verano":nm(k));
+/* quien no tiene las extras prorrateadas las cobra aparte, sin Seguridad Social (cotizan cada mes). Dentro de su nómina se enseñan por separado */
+function extraOf(pr,real){const e=pr.r1.extraPaid||0;if(!e)return null;
+  const g=real?(real.lineas||[]).filter(l=>l.tipo==="devengo"&&/paga extra/i.test(l.concepto)).reduce((a,l)=>a+(+l.importe||0),0):e;
+  return g>.005?{gross:g,net:g*(1-pr.v/100)}:null}
 function compute(id,key,noVac){
   const p=profiles[id],M=modelOf(p),mo=months[mk(id,key)]||{days:{}},days=mo.days||{},pp=key.split("-"),y=+pp[0],m=+pp[1]-1,n=dim(key);
   const li=paidLevel(p,M,key),L=M.levels[li],rate=k=>(L.r&&L.r[k]!=null)?+L.r[k]:(+M.r[k]||0);
@@ -140,7 +145,7 @@ function compute(id,key,noVac){
     r.rows.push([f.n+(f.id==="base"?" · "+L.n:""),eur(+L.fx[f.id]||0)+" al mes · "+f.pagas+" pagas"+(pr<1?" · prorrateado desde el contrato":""),a])});
   if(+p.sb&&M.r.sb){const a=M.r.sb*(+p.sb)*pr;r.fix+=a;r.rows.push(["Prima de sobrecargo",Math.round(p.sb*100)+" % de "+eur(M.r.sb),a])}
   if((M.extraMonths||[]).indexOf(m+1)>=0){let ex=0;M.fixed.forEach(f=>{if(f.pagas>12&&!(f.opt&&!(p.opts||{})[f.id]))ex+=(+L.fx[f.id]||0)});
-    if(ex){r.extraPaid=ex*pr;r.fix+=ex*pr;r.rows.push(["Paga extra de "+MES[m].toLowerCase(),"Salario base y complementos de 14 pagas",ex*pr])}}
+    if(ex){r.extraPaid=ex*pr;r.fix+=ex*pr;r.rows.push([extraName(key),"Salario base y complementos de 14 pagas · se cobra aparte de la nómina",ex*pr])}}
   r.rows.push(["sec","Variables"]);
   if(M.hourMin){const mh=hm(r.minH),why=r.minRed?" (mínimo de "+M.hourMin+" h prorrateado por "+r.minRed+" días de vacaciones, baja o curso)":"";r.rows.push(["Horas de vuelo 1",r.over?hm(r.over)+" por encima de "+mh+" h"+why+" × "+eur(rate("hv")):hm(r.block)+" de "+mh+" h"+why+": se pagan a partir de ahí",r.horas])}
   else r.rows.push(["Prima hora de vuelo",hm(r.block)+" × "+eur(rate("hv")),r.horas]);
@@ -198,6 +203,8 @@ function render(){
   $("hLbl").className="lb"+(real?" ok":"");$("hLbl").innerHTML=real?TICK+"Neto cobrado":lt?"Neto estimado":"Neto previsto";
   $("banner").hidden=before||!!real||!mo.empty;$("banTxt").textContent="Esta nómina solo cuenta el fijo. Pásale a Claude en el chat el roster de "+A+" de "+p.name+".";
   const big=eur(pay.net).split(",");$("hNet").innerHTML=pay.known?(real?big[0]+"<small>,"+big[1]+"</small>":eur0.format(pay.net)):"—";$("hGross").textContent=eur0.format(pay.gross);
+  const xp=pay.xp;$("hSplit").hidden=!xp;if(xp){const bx=(a,n,g)=>'<div class="box"><span>'+a+'</span><b>'+(real?eur(n):eur0.format(n))+"</b><small>"+eur0.format(g)+" brutos</small></div>";
+    $("hSplit").innerHTML=bx("Nómina de "+N,pay.net-xp.net,pay.gross-xp.gross)+bx(extraName(nk),xp.net,xp.gross)}
   /* del bruto al neto */
   const vI=real?+real.irpf||0:pr.irpf,vS=real?+real.ss||0:pr.ss,oth=Math.max(0,pay.gross-pay.net-vI-vS);
   /* con atrasos conviven dos tipos: se enseña el que resulta de todo el mes */
@@ -208,7 +215,7 @@ function render(){
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=!!real;if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;$("hSs").readOnly=!!real;
   $("hRet").textContent="−"+eur0.format(vI+vS);$("rIrpf").textContent=(vI>.005?"−":"")+eur(vI);$("rSs").textContent=(vS>.005?"−":"")+eur(vS);
   $("hRetInfo").textContent=(ir.src==="real"?"Lo que te retuvieron en esta nómina.":ir.src==="last"?"IRPF copiado de la nómina de "+nm(ir.nk)+". Toca los porcentajes para cambiarlos.":ir.src==="man"?"IRPF puesto a mano para esta nómina.":"IRPF de Ajustes: aún no hay nóminas.")+(pr.arrEx&&!real?" Los atrasos llevan un "+ARR_IRPF+" % fijo.":"");
-  const segs=real?realSegs(real):[["Fijo",pr.fix,"--seg-fijo"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--seg-atr"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0)+(pr.bd?pr.bd.v:0),"--seg-otros"]];
+  const xg=xp?xp.gross:0,segs=real?realSegs(real,!!xp):[["Fijo",pr.fix-xg,"--seg-fijo"],["Paga extra",xg,"--seg-extra"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--seg-atr"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0)+(pr.bd?pr.bd.v:0),"--seg-otros"]];
   bars("cBar","cKeys",segs);
   renderStrip(nk);
 
@@ -222,7 +229,7 @@ function render(){
   $("home").innerHTML=ids.map(id=>{const q=profiles[id],c=payOf(id,nk),B=x=>'<button type="button" data-p="'+id+'">'+x+"</button>";
     if(!c.known)return B(hr(ICO[id]||"",esc(q.name),"Falta el roster de "+A,"—",""));
     sumG+=c.gross;sumN+=c.net;cnt++;if(!c.real)allReal=false;
-    return B(hr(ICO[id]||"",esc(q.name),c.real?"Cobrado":late(q,nk)?"Estimado":"Previsto",eur0.format(c.net),eur0.format(c.gross)+" brutos"))}).join("")+
+    return B(hr(ICO[id]||"",esc(q.name),(c.real?"Cobrado":(late(q,nk)?"Estimado":"Previsto"))+(c.xp?" · "+eur0.format(c.xp.net)+" son la extra":""),eur0.format(c.net),eur0.format(c.gross)+" brutos"))}).join("")+
     '<div class="t">'+hr("","Entre los dos",cnt<ids.length?(cnt?"Falta uno":"Faltan los rosters"):allReal?"Todo cobrado":"Con previsiones",cnt?eur0.format(sumN):"—",cnt?eur0.format(sumG)+" brutos":"")+"</div>";
 
   $("work").hidden=before;$("workN").textContent="Se paga en la nómina de "+N+"."+(r.c.SA&&!sa?" Los días de SA"+(r.c.RV?" y de reserva":"")+" no se cobran aparte.":"")+" Toca un día para cambiarlo.";
@@ -244,11 +251,12 @@ function render(){
     $("tbl").innerHTML=sec("Lo que te pagan")+of("devengo").map(l=>line(l.concepto,"",+l.importe)).join("")+'<tr class="sub2"><td>Bruto</td><td class="num">'+eur(+real.totalDevengos)+"</td></tr>"+
       sec("Lo que te quitan")+of("deduccion").map(l=>line(l.concepto,"",+l.importe,1)).join("")+(+real.irpf?"":line("IRPF","No te retuvieron nada",0))+'<tr class="tot"><td>Neto cobrado</td><td class="num">'+eur(+real.liquido)+"</td></tr>"+
       (of("especie").length?sec("En especie: cotiza, pero no lo cobras")+of("especie").map(l=>line(l.concepto,"",+l.importe)).join(""):"")}
-  else{const cutAt=q=>q.findIndex(x=>x[0]==="sec"&&x[1]==="Variables"),fx=pr.r1.rows.slice(1,cutAt(pr.r1.rows)),vr=pr.r0.rows.slice(cutAt(pr.r0.rows)+1).filter(x=>x[2]>0);
+  else{const cutAt=q=>q.findIndex(x=>x[0]==="sec"&&x[1]==="Variables"),F1=pr.r1.rows.slice(1,cutAt(pr.r1.rows)),isX=x=>x[0]===extraName(nk),fx=F1.filter(x=>!isX(x)),xr=F1.filter(isX),vr=pr.r0.rows.slice(cutAt(pr.r0.rows)+1).filter(x=>x[2]>0);
     $("tbl").innerHTML=sec("Fijo de "+N)+fx.map(x=>line(x[0],x[1],x[2])).join("")+(before?"":sec("Horas y dietas de "+A)+(vr.length?vr.map(x=>line(x[0],x[1],x[2])).join(""):line("Sin variables","",0))+(pr.bd?line("Comidas a bordo y ventas · estimado",hm(pr.bd.b)+" × "+eur(pr.bd.rt)+" · media de "+pr.bd.n+(pr.bd.n===1?" nómina":" nóminas")+", rebajada un 10 %",pr.bd.v):""))+
       (pr.arr||pr.xs.length?sec("Pagos aparte")+(pr.arr?line("Atrasos de "+M.levels[levelAt(p,M,new Date(+nk.slice(0,4),+nk.slice(5)-1,1))].n,"Diferencia de nivel hasta la nómina de "+nm(p.cobro.hasta),pr.arr):"")+pr.xs.map(x=>line(x.n,x.d,x.v)).join(""):"")+
+      (xr.length?sec("Aparte de la nómina")+xr.map(x=>line(x[0],x[1],x[2])).join(""):"")+
       '<tr class="sub2"><td>Bruto</td><td class="num">'+eur(pr.total)+"</td></tr>"+sec("Lo que te quitan")+
-      line("IRPF · "+pc(ir.v)+" %"+(pr.arrEx?" + atrasos":""),pr.arrEx?"Los atrasos de años anteriores llevan un "+ARR_IRPF+" % fijo":"La parte exenta de las dietas no tributa",pr.irpf,1)+line("Seguridad Social · "+pc(p.ss)+" %","Sobre "+eur(pr.base),pr.ss,1)+
+      line("IRPF · "+pc(ir.v)+" %"+(pr.arrEx?" + atrasos":""),pr.arrEx?"Los atrasos de años anteriores llevan un "+ARR_IRPF+" % fijo":"La parte exenta de las dietas no tributa",pr.irpf,1)+line("Seguridad Social · "+pc(p.ss)+" %","Sobre "+eur(pr.base),pr.ss,1)+(xp?sec("Lo que te llega")+line("Nómina de "+N,"",pr.net-xp.net)+line(extraName(nk),"Con el mismo IRPF y sin Seguridad Social, que ya se paga cada mes",xp.net):"")+
       '<tr class="tot"><td>Neto previsto</td><td class="num">'+eur(pr.net)+"</td></tr>"}
   $("payNote").textContent=real?"":(M.payNote||"")+(M.hourMin?" Las horas de vuelo se pagan por block (calzos a calzos). La actividad, que solo cuenta para las horas de actividad, va desde la firma "+hm(M.pre/60)+" antes de la primera salida hasta "+M.post+" min después de calzos en la última llegada, salvo que indiques la actividad del día.":"");
 
@@ -444,10 +452,10 @@ function predPay(id,key){
 }
 const TICK='<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* lo cobrado si hay nómina; si no, lo previsto */
-function payOf(id,nk){const real=noms[id+"_"+nk]||null,pr=predPay(id,nk);
-  return real?{real,pr,known:true,net:+real.liquido,gross:+real.totalDevengos,ret:(+real.irpf||0)+(+real.ss||0)}:{real:null,pr,known:!pr.prevEmpty||(contractPr(profiles[id],pr.pk)===0&&contractPr(profiles[id],nk)>0),net:pr.net,gross:pr.total,ret:pr.irpf+pr.ss}}
-function realSegs(n){const o={};(n.lineas||[]).filter(l=>l.tipo==="devengo").forEach(l=>{const c=l.concepto,k=/atraso/i.test(c)?"Atrasos":/libre|cedid/i.test(c)?"Días vendidos":/dieta|comida|alimentic/i.test(c)?"Dietas":/imaginaria/i.test(c)?"Guardias":/hora|nocturn/i.test(c)?"Horas":/base|disponib|transporte|paga|raz[oó]n viaje|sobrecargo|complementos? it/i.test(c)?"Fijo":"Otros";o[k]=(o[k]||0)+(+l.importe||0)});
-  return [["Fijo","--seg-fijo"],["Horas","--seg-horas"],["Dietas","--seg-dietas"],["Guardias","--seg-imag"],["Atrasos","--gold"],["Días vendidos","--seg-venta"],["Otros","--seg-otros"]].map(x=>[x[0],o[x[0]]||0,x[1]])}
+function payOf(id,nk){const real=noms[id+"_"+nk]||null,pr=predPay(id,nk),xp=extraOf(pr,real);
+  return real?{real,pr,xp,known:true,net:+real.liquido,gross:+real.totalDevengos,ret:(+real.irpf||0)+(+real.ss||0)}:{real:null,pr,xp,known:!pr.prevEmpty||(contractPr(profiles[id],pr.pk)===0&&contractPr(profiles[id],nk)>0),net:pr.net,gross:pr.total,ret:pr.irpf+pr.ss}}
+function realSegs(n,xp){const o={};(n.lineas||[]).filter(l=>l.tipo==="devengo").forEach(l=>{const c=l.concepto,k=xp&&/paga extra/i.test(c)?"Paga extra":/atraso/i.test(c)?"Atrasos":/libre|cedid/i.test(c)?"Días vendidos":/dieta|comida|alimentic/i.test(c)?"Dietas":/imaginaria/i.test(c)?"Guardias":/hora|nocturn/i.test(c)?"Horas":/base|disponib|transporte|paga|raz[oó]n viaje|sobrecargo|complementos? it/i.test(c)?"Fijo":"Otros";o[k]=(o[k]||0)+(+l.importe||0)});
+  return [["Fijo","--seg-fijo"],["Paga extra","--seg-extra"],["Horas","--seg-horas"],["Dietas","--seg-dietas"],["Guardias","--seg-imag"],["Atrasos","--gold"],["Días vendidos","--seg-venta"],["Otros","--seg-otros"]].map(x=>[x[0],o[x[0]]||0,x[1]])}
 function renderStrip(sel){
   let last=NOW;Object.keys(noms).forEach(k=>{if(k.indexOf(pid+"_")===0&&k.slice(pid.length+1)>last)last=k.slice(pid.length+1)});
   Object.keys(months).forEach(k=>{const q=k.split("|");if(q[0]===pid&&!months[k].empty&&nextKey(q[1])>last)last=nextKey(q[1])});if(sel>last)last=sel;
@@ -466,7 +474,7 @@ function renderCmp(){
   const row=(n,a,b,neg,cls)=>{if(neg){a=-a;b=-b}const q=b-a;return '<tr class="'+(cls||"")+'"><td>'+n+'</td><td class="num">'+f2(a)+'</td><td class="num">'+f2(b)+'</td><td class="num"><span class="'+(Math.abs(q)<1?"":q>0?"pos":"neg2")+'">'+sg(Math.abs(q)<.005?0:q)+"</span></td></tr>"};
   /* concepto a concepto */
   const D=(real.lineas||[]).filter(l=>l.tipo==="devengo"),EXR=/abono comidas|comisi[oó]n|objetivos/i,sum=t=>D.filter(l=>t(l.concepto)).reduce((a,l)=>a+(+l.importe||0),0),r0=pr.r0,cd=r0.c.CRS*r0.rate("curso");
-  const RX=[["Atrasos",/atraso/i,pr.arr],["Días vendidos",/libre|cedid/i,pr.xt],["Vacaciones",/vacac/i,r0.vacPay],["Dietas",/dieta/i,r0.dietas+cd],["Plus alimenticio",/alimentic/i,r0.pali],["Guardias",/imaginaria/i,r0.imag],["Nocturnidad",/nocturn/i,r0.noct],["Horas de actividad",/horas actividad/i,r0.actPay],["Horas de vuelo",/hora/i,r0.horas],["Fijo",/base|disponib|transporte|paga|raz[oó]n viaje|sobrecargo|complementos? it/i,pr.fix],["Otros",/./,r0.otros-cd]];
+  const RX=[["Atrasos",/atraso/i,pr.arr],["Días vendidos",/libre|cedid/i,pr.xt],["Vacaciones",/vacac/i,r0.vacPay],["Dietas",/dieta/i,r0.dietas+cd],["Plus alimenticio",/alimentic/i,r0.pali],["Guardias",/imaginaria/i,r0.imag],["Nocturnidad",/nocturn/i,r0.noct],["Horas de actividad",/horas actividad/i,r0.actPay],["Horas de vuelo",/hora/i,r0.horas],["Paga extra",pay.pr.r1.extraPaid?/paga extra/i:/^$/,pay.pr.r1.extraPaid||0],["Fijo",/base|disponib|transporte|paga|raz[oó]n viaje|sobrecargo|complementos? it/i,pr.fix-(pr.r1.extraPaid||0)],["Otros",/./,r0.otros-cd]];
   const cat=c=>EXR.test(c)?"":RX.find(x=>x[1].test(c))[0],conc=RX.map(x=>[x[0],x[2],sum(c=>cat(c)===x[0])]).reverse().filter(x=>Math.abs(x[1])>.005||x[2]);conc.sort((a,b)=>(a[0]==="Otros")-(b[0]==="Otros"));
   const ex=[["Comidas a bordo",/abono comidas/i],["Comisión de ventas",/comisi[oó]n/i],["Prima por objetivos",/objetivos/i]].map(x=>[x[0],sum(c=>x[1].test(c))]).filter(x=>x[1]),exT=ex.reduce((a,x)=>a+x[1],0),exB=exT-sum(c=>/abono comidas/i.test(c)),dq=d-(exT-exB*((+P().ss||0)+pr.v)/100);
   const fx=ex.length?'<p class="fine">'+ex.map(x=>x[0]+" ("+f2(x[1])+" €)").join(", ").replace(/, ([^,]*,\d\d €\))$/," y $1")+" no salen del roster. Contándolo, la app se desvía <b>"+f2(Math.abs(dq))+" €</b>.</p>":"";

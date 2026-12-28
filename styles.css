@@ -4,7 +4,7 @@
   --primary:#EBBB4E;--on-primary:#241A00;--tint:#8FE3BA;--ok:#7BE3AE;--bad:#FF9F94;
   --band:#0B2C1F;--on-band:#FFFFFF;--band-muted:#A3C7B5;--gold:#EBBB4E;--gold-ink:#241A00;--seg:#184835;
   --net:#5FD49B;--irpf:#EBA04E;--ss:#7FB0EE;
-  --seg-fijo:#3FA672;--seg-horas:#5B9BE6;--seg-dietas:#D9822B;--seg-imag:#9A7FE0;--seg-atr:#C9A227;--seg-venta:#D9669A;--seg-otros:#8FA79B;
+  --seg-fijo:#3FA672;--seg-horas:#5B9BE6;--seg-dietas:#D9822B;--seg-imag:#9A7FE0;--seg-extra:#3FB3B0;--seg-atr:#C9A227;--seg-venta:#D9669A;--seg-otros:#8FA79B;
   --c-2s:#8DBBEE;--i-2s:#08233F;--c-4s:#2E69B3;--i-4s:#FFFFFF;--c-off:#2F7E5A;--i-off:#EAFBF2;--c-sa:#99591A;--i-sa:#FFF3E2;--c-rv:#C6AC55;--i-rv:#241D00;
   --c-sby:#6C58A8;--i-sby:#F6F2FF;--c-vac:#2A8A92;--i-vac:#F0FEFF;--c-crs:#A9B45A;--i-crs:#1C2100;--c-per:#A34F76;--i-per:#FFF1F7;--c-med:#8A7A5C;--i-med:#FFFAF0;--c-oth:#56706A;--i-oth:#F2FBF6;
   --f:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
@@ -14,7 +14,7 @@
   --bg:#A9DCBB;--surface:#D4F0DD;--fill:#BBE3C9;--fill-2:#9CD0AF;--ink:#0B2417;--muted:#3E634E;--line:rgba(30,92,58,.2);
   --tint:#0C6A3F;--ok:#0F6E42;--bad:#A82318;--band:#2F7D57;--band-muted:#DDF3E6;--gold:#F3C65B;--seg:rgba(6,44,26,.26);
   --net:#1F8C58;--irpf:#CF6F14;--ss:#3B78C9;
-  --seg-fijo:#1F8C58;--seg-horas:#3B78C9;--seg-dietas:#CF6F14;--seg-imag:#7D5FCB;--seg-atr:#A67C00;--seg-venta:#C04A80;--seg-otros:#6F8578;
+  --seg-fijo:#1F8C58;--seg-horas:#3B78C9;--seg-dietas:#CF6F14;--seg-imag:#7D5FCB;--seg-extra:#1B8A94;--seg-atr:#A67C00;--seg-venta:#C04A80;--seg-otros:#6F8578;
   --c-2s:#B9D8F8;--i-2s:#0A2A4D;--c-4s:#5790D6;--i-4s:#04182F;--c-off:#97D6AC;--i-off:#0B3B20;--c-sa:#FAD3A3;--i-sa:#4E2B00;--c-rv:#F0E2A0;--i-rv:#453A00;
   --c-sby:#D3C6F2;--i-sby:#33225F;--c-vac:#9DDCDD;--i-vac:#063E42;--c-crs:#D6DF98;--i-crs:#343B00;--c-per:#F5C3D6;--i-per:#5E1535;--c-med:#E6DAC0;--i-med:#463613;--c-oth:#CBD9D2;--i-oth:#24382D}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

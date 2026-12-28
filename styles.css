@@ -54,8 +54,8 @@ button:active{opacity:.55}button:disabled{opacity:.3;cursor:default}
 .monthnav h2{font-size:20px}.monthnav p{font-size:13px;line-height:1.35;color:var(--muted)}
 .figs{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .figs>div{display:flex;flex-direction:column;gap:3px;min-width:0}.figs .g{text-align:right}
-.figs b{font-size:27px;line-height:36px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
-.figs .big{font-size:clamp(44px,13.4vw,54px);line-height:1;font-weight:700;letter-spacing:-.045em}.figs .big small{font-size:.5em;letter-spacing:-.02em;font-weight:600}
+.figs b{font-size:21px;line-height:28px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+.figs .big{font-size:clamp(34px,10vw,40px);line-height:1;font-weight:700;letter-spacing:-.045em}.figs .big small{font-size:.5em;letter-spacing:-.02em;font-weight:600}
 .lb{font-size:13px;line-height:1.3;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:4px}.figs .g .lb{justify-content:flex-end}
 .lb.ok{color:var(--ok);font-weight:600}
 .bar{display:flex;height:12px;gap:2px;border-radius:6px;overflow:hidden}.bar i{display:block;min-width:3px}.bar:empty{display:none}
@@ -117,8 +117,8 @@ td.neg{color:var(--muted)}
 .home>*+*{border-top:1px solid var(--line)}
 .hi{width:34px;height:34px;border-radius:10px;background:var(--fill);color:var(--tint);display:grid;place-items:center}.hi svg{width:24px}
 .home small{display:block;font-size:12.5px;line-height:1.3;color:var(--muted)}.home b{font-size:16px;line-height:1.25;font-weight:600}
-.hv{text-align:right}.hv b{font-size:18px;letter-spacing:-.025em}
-.home .t{grid-template-columns:minmax(0,1fr) auto}.home .t .hi{display:none}.home .t b{font-weight:700}.home .t .hv b{font-size:22px}
+.hv{text-align:right}.hv b{font-size:16px;letter-spacing:-.025em}
+.home .t{grid-template-columns:minmax(0,1fr) auto}.home .t .hi{display:none}.home .t b{font-weight:700}.home .t .hv b{font-size:19px}
 /* Roster */
 #work{gap:10px;padding:12px 12px 14px;touch-action:pan-y}#work .hd,#work .legend,#work .fine{padding:0 4px}
 #calT{font-size:20px}#calT span{color:var(--muted);font-weight:400}

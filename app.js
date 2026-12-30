@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="3.0.6";
+const VERSION="3.0.7";
 const RL={hv:"Hora de vuelo (€)",nf:"Factor hora nocturna",noct:"Hora nocturna (€)",dieta:"Dieta de vuelo (€)",pern:"Dieta de pernocta (€)",dNac:"Dieta nacional sin pernocta (€)",dInt:"Dieta internacional sin pernocta (€)",dIntT:"Dieta internacional sin pernocta tributable (€)",pNac:"Dieta nacional con pernocta (€)",pInt:"Dieta internacional con pernocta (€)",imag:"Imaginaria / guardia (€)",sa:"Día de SA (€)",curso:"Dieta de curso (€)",al:"Hora de actividad en tierra (€)",vac:"Vacaciones (€/día)",ced:"Día libre cedido (€)",pali:"Plus alimenticio (€/día)",sb:"Prima de sobrecargo (€/mes)"};
 /* RV (reserva) se guarda como SA con rv:true: cuenta igual que un SA en todo */
 const TYPES={FLT:"Vuelo",SA:"SA",RV:"Reserva (RV)",SBY:"Guardia",OFF:"Libre",VAC:"Vacaciones",CRS:"Curso / sim",PER:"Permiso",MED:"Médico",OTH:"Otro"};
@@ -67,12 +67,13 @@ function abroad(d){const a=String(d.route||"").toUpperCase().match(/[A-Z]{3}/g)|
 /* IRPF de cada mes: el de la nómina en que se cobró; si aún no ha llegado, el puesto a mano o el de la última nómina */
 function realIrpf(n){if(n.irpfPct!=null)return +n.irpfPct;let b=+n.totalDevengos||0;(n.lineas||[]).forEach(l=>{const v=+l.importe||0;
   if(l.tipo==="devengo"&&/exent|abono comidas/i.test(l.concepto))b-=v;else if(l.tipo==="especie"&&!/seguro/i.test(l.concepto))b+=v});return b>0?Math.round((+n.irpf||0)/b*1e4)/100:0}
+/* irpfPrev {desde,v}: retención prevista desde esa nómina, hasta que llegue la primera nómina real de ese mes o posterior */
 /* p.llega: día del mes siguiente en que llega la nómina */
 const late=(p,nk)=>nk<NOW&&!(p.llega&&nextKey(nk)===NOW&&now.getDate()<=p.llega);
 function lastNom(id,before){const k=Object.keys(noms).filter(x=>x.indexOf(id+"_")===0&&x.slice(id.length+1)<before).sort().pop();return k?k.slice(id.length+1):null}
 function irpfOf(id,key){const nk=nextKey(key),n=noms[id+"_"+nk];if(n)return {v:realIrpf(n),src:"real",nk,n};
-  const l=lastNom(id,nk)||Object.keys(noms).filter(x=>x.indexOf(id+"_")===0).map(x=>x.slice(id.length+1)).sort()[0]||null,auto=l?realIrpf(noms[id+"_"+l]):+profiles[id].irpf||0,man=(profiles[id].irpfMan||{})[key];
-  return {v:man!=null?+man:auto,auto,src:man!=null?"man":l?"last":"set",nk:l}}
+  const l=lastNom(id,nk)||Object.keys(noms).filter(x=>x.indexOf(id+"_")===0).map(x=>x.slice(id.length+1)).sort()[0]||null,pv=profiles[id].irpfPrev,prev=!!pv&&nk>=pv.desde&&!(l&&l>=pv.desde),auto=prev?+pv.v:l?realIrpf(noms[id+"_"+l]):+profiles[id].irpf||0,man=(profiles[id].irpfMan||{})[key];
+  return {v:man!=null?+man:auto,auto,src:man!=null?"man":prev?"prev":l?"last":"set",nk:l}}
 const EXL={pInt:91.35,pInt34:91.35,dInt:48.08,dIntT:0,pNac:53.34,dNac:26.67};
 function dayPay(d,p,M,rate){
   const o={horas:0,noct:0,dietas:0,pali:0,imag:0,otros:0,exc:0,dN:0,dI:0,pN:0,pI:0,pern:0,dT:0,p34:0,ex:0};
@@ -214,7 +215,7 @@ function render(){
   $("hBar").setAttribute("aria-label","Del bruto te quedan "+eur0.format(pay.net));
   if(document.activeElement!==$("hIrpf"))$("hIrpf").value=ir.v;$("hIrpf").readOnly=!!real;if(document.activeElement!==$("hSs"))$("hSs").value=p.ss;$("hSs").readOnly=!!real;
   $("hRet").textContent="−"+eur0.format(vI+vS);$("rIrpf").textContent=(vI>.005?"−":"")+eur(vI);$("rSs").textContent=(vS>.005?"−":"")+eur(vS);
-  $("hRetInfo").textContent=(ir.src==="real"?"Lo que te retuvieron en esta nómina.":ir.src==="last"?"IRPF copiado de la nómina de "+nm(ir.nk)+". Toca los porcentajes para cambiarlos.":ir.src==="man"?"IRPF puesto a mano para esta nómina.":"IRPF de Ajustes: aún no hay nóminas.")+(pr.arrEx&&!real?" Los atrasos llevan un "+ARR_IRPF+" % fijo.":"");
+  $("hRetInfo").textContent=(ir.src==="real"?"Lo que te retuvieron en esta nómina.":ir.src==="last"?"IRPF copiado de la nómina de "+nm(ir.nk)+". Toca los porcentajes para cambiarlos.":ir.src==="prev"?"IRPF previsto. Cuando llegue la nómina, se usará su retención real. Toca los porcentajes para cambiarlos.":ir.src==="man"?"IRPF puesto a mano para esta nómina.":"IRPF de Ajustes: aún no hay nóminas.")+(pr.arrEx&&!real?" Los atrasos llevan un "+ARR_IRPF+" % fijo.":"");
   const xg=xp?xp.gross:0,segs=real?realSegs(real,!!xp):[["Fijo",pr.fix-xg,"--seg-fijo"],["Paga extra",xg,"--seg-extra"],["Horas",pr.r0.horas+pr.r0.noct+pr.r0.actPay,"--seg-horas"],["Dietas",pr.r0.dietas+pr.r0.pali,"--seg-dietas"],["Guardias",pr.r0.imag,"--seg-imag"],["Atrasos",pr.arr,"--seg-atr"],["Días vendidos",pr.xt,"--seg-venta"],[pr.r0.vacPay?"Vacaciones y otros":"Otros",pr.r0.otros+(pr.r0.vacPay||0)+(pr.bd?pr.bd.v:0),"--seg-otros"]];
   bars("cBar","cKeys",segs);
   renderStrip(nk);
